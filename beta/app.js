@@ -632,9 +632,9 @@ function TodayTab({
   }
   const prefs = getPrefs();
   const dayIsSaved = !!data[key];
-  // пропущенные дни за последнюю неделю (без записи вообще)
+  // пропущенные дни за последние 2 дня (без записи вообще)
   const hasHistory = Object.keys(data).length > 0;
-  const missedKeys = hasHistory ? [-7, -6, -5, -4, -3, -2, -1].map(offsetKey).filter(k => !data[k]) : [];
+  const missedKeys = hasHistory ? [-2, -1].map(offsetKey).filter(k => !data[k]) : [];
   function closeMissed() {
     const now = new Date().toISOString();
     const u = {
@@ -666,7 +666,7 @@ function TodayTab({
   const [showMore, setShowMore] = React.useState(false);
   const [survey, setSurvey] = React.useState(false);
   const viewedDate = parseKey(key);
-  const dayTitle = dayOffset === 0 ? "СЕГОДНЯ" : "ВЧЕРА";
+  const dayTitle = ["СЕГОДНЯ", "ВЧЕРА", "ПОЗАВЧЕРА"][-dayOffset];
   const weekStart = getWeekStart();
   const curMonth = todayKey().slice(0, 7);
   const maxScore = getMaxScore(key, supplements, habits);
@@ -726,6 +726,9 @@ function TodayTab({
       marginBottom: 14
     }
   }, [{
+    label: "Позавчера",
+    offset: -2
+  }, {
     label: "Вчера",
     offset: -1
   }, {
@@ -756,7 +759,7 @@ function TodayTab({
       color: "#e2ddd6",
       marginBottom: 4
     }
-  }, dayOffset === 0 ? "Сегодня ещё не отмечено" : "Вчера не отмечено"), /*#__PURE__*/React.createElement("div", {
+  }, ["Сегодня ещё не отмечено", "Вчера не отмечено", "Позавчера не отмечено"][-dayOffset]), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
       color: "#6b7280",
@@ -779,7 +782,7 @@ function TodayTab({
       color: "#eab308",
       marginBottom: 6
     }
-  }, "Без записи за последнюю неделю: ", missedKeys.length, " дн."), /*#__PURE__*/React.createElement("div", {
+  }, "Без записи за вчера и позавчера: ", missedKeys.length, " дн."), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 10,
       color: "#6b7280",
@@ -3106,8 +3109,8 @@ function NutritionTab() {
   };
   const meals = dayData.meals || [];
 
-  // редактирование разрешено только для сегодня и вчера
-  const canEdit = dayOffset >= -1;
+  // редактирование разрешено для сегодня, вчера и позавчера
+  const canEdit = dayOffset >= -2;
   function persist(next) {
     setData(next);
     save(SK_NUTRITION, next);
@@ -3166,7 +3169,7 @@ function NutritionTab() {
     return acc;
   }, {});
   const viewedDate = parseKey(key);
-  const dateLabel = dayOffset === 0 ? "Сегодня" : dayOffset === -1 ? "Вчера" : viewedDate.toLocaleDateString("ru-RU", {
+  const dateLabel = dayOffset === 0 ? "Сегодня" : dayOffset === -1 ? "Вчера" : dayOffset === -2 ? "Позавчера" : viewedDate.toLocaleDateString("ru-RU", {
     day: "numeric",
     month: "long"
   });
@@ -3233,7 +3236,7 @@ function NutritionTab() {
       color: "#4b5563",
       textAlign: "center"
     }
-  }, "Редактирование доступно только для сегодня и вчера"), meals.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+  }, "Редактирование доступно только за последние 3 дня"), meals.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 10,
       color: "#4b5563",

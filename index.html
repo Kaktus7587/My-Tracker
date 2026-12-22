@@ -539,9 +539,9 @@ function TodayTab({data,setData,supplements,habits,dayFields}){
   }
   const prefs=getPrefs();
   const dayIsSaved=!!data[key];
-  // пропущенные дни за последнюю неделю (без записи вообще)
+  // пропущенные дни за последние 2 дня (без записи вообще)
   const hasHistory=Object.keys(data).length>0;
-  const missedKeys=hasHistory?[-7,-6,-5,-4,-3,-2,-1].map(offsetKey).filter(k=>!data[k]):[];
+  const missedKeys=hasHistory?[-2,-1].map(offsetKey).filter(k=>!data[k]):[];
   function closeMissed(){
     const now=new Date().toISOString();
     const u={...data};
@@ -555,8 +555,8 @@ function TodayTab({data,setData,supplements,habits,dayFields}){
   function closeAsUsual(){ set({closedAsUsual:true,habits:{...(day.habits||{})}}); }
   const [showMore,setShowMore]=React.useState(false);
   const viewedDate=parseKey(key);
-  const dayTitle=dayOffset===0?"СЕГОДНЯ":"ВЧЕРА";
-  const dayWorkoutLabel=dayOffset===0?"Тренировка сегодня":"Тренировка вчера";
+  const dayTitle=["СЕГОДНЯ","ВЧЕРА","ПОЗАВЧЕРА"][-dayOffset];
+  const dayWorkoutLabel=["Тренировка сегодня","Тренировка вчера","Тренировка позавчера"][-dayOffset];
 
   const weekStart=getWeekStart();
   const weekWorkouts=Object.entries(data).filter(([k,v])=>k>=weekStart&&v?.habits?.workout).length;
@@ -582,7 +582,7 @@ function TodayTab({data,setData,supplements,habits,dayFields}){
       </div>
 
       <div style={{display:"flex",background:"#13131a",borderRadius:8,padding:3,marginBottom:14}}>
-        {[{label:"Вчера",offset:-1},{label:"Сегодня",offset:0}].map(opt=>(
+        {[{label:"Позавчера",offset:-2},{label:"Вчера",offset:-1},{label:"Сегодня",offset:0}].map(opt=>(
           <button key={opt.offset} onClick={()=>setDayOffset(opt.offset)} style={{
             flex:1,padding:"8px 4px",background:dayOffset===opt.offset?"#1e1e28":"none",
             border:"none",borderRadius:6,color:dayOffset===opt.offset?"#4ade80":"#4b5563",
@@ -593,14 +593,14 @@ function TodayTab({data,setData,supplements,habits,dayFields}){
 
       {prefs.assumeTaken&&!dayIsSaved&&(
         <div style={{...S.card,border:"1px solid #166534",background:"#052e16"}}>
-          <div style={{fontSize:13,color:"#e2ddd6",marginBottom:4}}>{dayOffset===0?"Сегодня ещё не отмечено":"Вчера не отмечено"}</div>
+          <div style={{fontSize:13,color:"#e2ddd6",marginBottom:4}}>{["Сегодня ещё не отмечено","Вчера не отмечено","Позавчера не отмечено"][-dayOffset]}</div>
           <div style={{fontSize:11,color:"#6b7280",marginBottom:10}}>Если день прошёл по плану, добавки приняты, достаточно одного нажатия.</div>
           <button onClick={closeAsUsual} style={{...S.saveBtn,marginBottom:0}}>✓ Всё как обычно</button>
         </div>
       )}
       {missedKeys.length>0&&(
         <div style={{...S.card,borderColor:"#92400e"}}>
-          <div style={{fontSize:12,color:"#eab308",marginBottom:6}}>Без записи за последнюю неделю: {missedKeys.length} дн.</div>
+          <div style={{fontSize:12,color:"#eab308",marginBottom:6}}>Без записи за вчера и позавчера: {missedKeys.length} дн.</div>
           <div style={{fontSize:10,color:"#6b7280",marginBottom:8}}>Закроются как «всё по плану»: добавки приняты, поля сна и настроения останутся пустыми.</div>
           <button onClick={closeMissed} style={{...S.saveBtn,padding:"9px 0",fontSize:12}}>Закрыть пропущенные дни как обычно</button>
         </div>
@@ -1658,8 +1658,8 @@ function NutritionTab(){
   const dayData=data[key]||{meals:[]};
   const meals=dayData.meals||[];
 
-  // редактирование разрешено только для сегодня и вчера
-  const canEdit=dayOffset>=-1;
+  // редактирование разрешено для сегодня, вчера и позавчера
+  const canEdit=dayOffset>=-2;
 
   function persist(next){ setData(next); save(SK_NUTRITION,next); }
   function setDayMeals(nextMeals){ persist({...data,[key]:{...dayData,meals:nextMeals}}); }
@@ -1713,7 +1713,7 @@ function NutritionTab(){
   },{});
 
   const viewedDate=parseKey(key);
-  const dateLabel=dayOffset===0?"Сегодня":dayOffset===-1?"Вчера":viewedDate.toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
+  const dateLabel=dayOffset===0?"Сегодня":dayOffset===-1?"Вчера":dayOffset===-2?"Позавчера":viewedDate.toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
 
   // найдём самый ранний день с данными для ограничения навигации
   const earliestKey=Object.keys(data).sort()[0];
@@ -1741,7 +1741,7 @@ function NutritionTab(){
       {/* плашка "только просмотр" для старых дней */}
       {!canEdit&&(
         <div style={{background:"#0d0d12",border:"1px solid #1e1e28",borderRadius:8,padding:"8px 12px",marginBottom:10,fontSize:11,color:"#4b5563",textAlign:"center"}}>
-          Редактирование доступно только для сегодня и вчера
+          Редактирование доступно только за последние 3 дня
         </div>
       )}
 
