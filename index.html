@@ -98,6 +98,8 @@ const SK_SCHEDULE  = "my_schedule";
 const SK_NUTRITION = "my_nutrition";
 const SK_HABITS    = "my_habits";
 const SK_DAY_FIELDS = "my_day_fields";
+const SK_UNITS      = "my_units";
+const SK_PREFS      = "my_prefs";
 
 const DAY_FIELD_TYPES = [
   { id:"yesno",   label:"Да / Нет",            hint:"отёчность, головная боль" },
@@ -111,9 +113,9 @@ function newDayFieldId(){ dayFieldSeq+=1; return "df_"+Date.now()+"_"+dayFieldSe
 
 function defaultDayFields(){
   return [
-    { id:"mood",      label:"Настроение",         type:"scale",  icon:"😊", archivedAt:null, options:[] },
-    { id:"sleepQuality", label:"Качество сна",    type:"scale",  icon:"💤", archivedAt:null, options:[] },
-    { id:"sleepHours",label:"Часы сна",           type:"number", icon:"🕐", archivedAt:null, options:[], unit:"ч" },
+    { id:"mood",      label:"Настроение",         type:"scale",  icon:"😊", archivedAt:null, options:[], core:true },
+    { id:"sleepQuality", label:"Качество сна",    type:"scale",  icon:"💤", archivedAt:null, options:[], core:true },
+    { id:"sleepHours",label:"Часы сна",           type:"number", icon:"🕐", archivedAt:null, options:[], unit:"ч", core:true },
     { id:"wakeups",   label:"Ночные пробуждения", type:"number", icon:"🌙", archivedAt:null, options:[], unit:"раз" },
     { id:"erection",  label:"Эрекция",            type:"scale",  icon:"⚡", archivedAt:null, options:[] },
     { id:"fastCarbs", label:"Быстрые углеводы",   type:"choice", icon:"🍭", archivedAt:null,
@@ -193,7 +195,13 @@ const PERIODS = [
 
 const SK_SUPPLEMENTS = "my_supplements";
 
-const DOSE_UNITS = ["мг", "г", "мкг"];
+const DEFAULT_UNITS = ["мг", "г", "мкг", "МЕ"];
+// единицы дозировки редактируются в Настройках; текущая единица добавки всегда остаётся в списке
+function getDoseUnits(current){
+  const u=load(SK_UNITS,null);
+  const list=Array.isArray(u)&&u.length?u:DEFAULT_UNITS;
+  return current&&!list.includes(current)?[...list,current]:list;
+}
 
 const SUPPLEMENT_ICONS = ["🅱️", "🔵", "⚪", "💊", "🟢", "🟡", "🟣", "🟠"];
 
@@ -235,6 +243,20 @@ function isHabitLocked(habit, dayKey){
   return false;
 }
 
+// «Как обычно»: добавки считаются принятыми, если явно не отмечен пропуск (только с даты включения)
+function getPrefs(){ return {assumeTaken:true, defaultsFrom:null, ...load(SK_PREFS,{})}; }
+function isAssumedTaken(habit, dayKey){
+  if(!habit.isSupplement) return false;
+  const p=getPrefs();
+  return !!(p.assumeTaken&&p.defaultsFrom&&dayKey>=p.defaultsFrom);
+}
+function isHabitDone(habit, day, dayKey){
+  const v=day?.habits?.[habit.id];
+  if(v===true) return true;
+  if(v===false) return false;
+  return isAssumedTaken(habit,dayKey);
+}
+
 function getMaxScore(dayKey, supplements, habits){
   const eh=getEffectiveHabits(supplements,habits);
   return eh.filter(h=>!isHabitLocked(h,dayKey)).length;
@@ -244,7 +266,7 @@ function getDayScore(day,dayKey,supplements,habits){
   if(!day) return 0;
   const k=dayKey||"0000-00-00";
   const eh=getEffectiveHabits(supplements,habits);
-  return eh.filter(h=>!isHabitLocked(h,k)&&day.habits?.[h.id]).length;
+  return eh.filter(h=>!isHabitLocked(h,k)&&isHabitDone(h,day,k)).length;
 }
 
 function scoreColor(score,max){
@@ -504,8 +526,34 @@ function TodayTab({data,setData,supplements,habits,dayFields}){
   const [dayOffset,setDayOffset]=React.useState(0);
   const key=offsetKey(dayOffset);
   const day=data[key]||{};
-  function set(patch){ const u={...data,[key]:{...day,...patch}}; setData(u); save(SK_DAYS,u); }
-  function toggleHabit(id){ set({habits:{...day.habits,[id]:!day.habits?.[id]}}); }
+  function set(patch){
+    const now=new Date().toISOString();
+    const u={...data,[key]:{...day,...patch,savedAt:now,firstAt:day.firstAt||now}};
+    setData(u); save(SK_DAYS,u);
+  }
+  const effHabits=getEffectiveHabits(supplements,habits);
+  function toggleHabit(id){
+    const h=effHabits.find(x=>x.id===id);
+    const cur=h?isHabitDone(h,day,key):!!day.habits?.[id];
+    set({habits:{...day.habits,[id]:!cur}});
+  }
+  const prefs=getPrefs();
+  const dayIsSaved=!!data[key];
+  // пропущенные дни за последнюю неделю (без записи вообще)
+  const hasHistory=Object.keys(data).length>0;
+  const missedKeys=hasHistory?[-7,-6,-5,-4,-3,-2,-1].map(offsetKey).filter(k=>!data[k]):[];
+  function closeMissed(){
+    const now=new Date().toISOString();
+    const u={...data};
+    missedKeys.forEach(k=>{
+      const hb={};
+      effHabits.forEach(h=>{ if(h.isSupplement&&!isHabitLocked(h,k)) hb[h.id]=true; });
+      u[k]={habits:hb,closedAsUsual:true,savedAt:now,firstAt:now};
+    });
+    setData(u); save(SK_DAYS,u);
+  }
+  function closeAsUsual(){ set({closedAsUsual:true,habits:{...(day.habits||{})}}); }
+  const [showMore,setShowMore]=React.useState(false);
   const viewedDate=parseKey(key);
   const dayTitle=dayOffset===0?"СЕГОДНЯ":"ВЧЕРА";
   const dayWorkoutLabel=dayOffset===0?"Тренировка сегодня":"Тренировка вчера";
@@ -543,6 +591,21 @@ function TodayTab({data,setData,supplements,habits,dayFields}){
         ))}
       </div>
 
+      {prefs.assumeTaken&&!dayIsSaved&&(
+        <div style={{...S.card,border:"1px solid #166534",background:"#052e16"}}>
+          <div style={{fontSize:13,color:"#e2ddd6",marginBottom:4}}>{dayOffset===0?"Сегодня ещё не отмечено":"Вчера не отмечено"}</div>
+          <div style={{fontSize:11,color:"#6b7280",marginBottom:10}}>Если день прошёл по плану, добавки приняты, достаточно одного нажатия.</div>
+          <button onClick={closeAsUsual} style={{...S.saveBtn,marginBottom:0}}>✓ Всё как обычно</button>
+        </div>
+      )}
+      {missedKeys.length>0&&(
+        <div style={{...S.card,borderColor:"#92400e"}}>
+          <div style={{fontSize:12,color:"#eab308",marginBottom:6}}>Без записи за последнюю неделю: {missedKeys.length} дн.</div>
+          <div style={{fontSize:10,color:"#6b7280",marginBottom:8}}>Закроются как «всё по плану»: добавки приняты, поля сна и настроения останутся пустыми.</div>
+          <button onClick={closeMissed} style={{...S.saveBtn,padding:"9px 0",fontSize:12}}>Закрыть пропущенные дни как обычно</button>
+        </div>
+      )}
+
       <div style={{...S.card,padding:"12px 16px"}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
           <div style={{display:"flex",alignItems:"center",gap:10}}>
@@ -571,6 +634,7 @@ function TodayTab({data,setData,supplements,habits,dayFields}){
 
       <div style={S.card}>
         <span style={S.lbl}>Привычки</span>
+        {prefs.assumeTaken&&<div style={{fontSize:10,color:"#4b5563",marginBottom:8}}>Добавки считаются принятыми по плану. Нажмите на добавку, только если пропустили.</div>}
         {getEffectiveHabits(supplements,habits).filter(h=>{
           if(!h.isSupplement) return true;
           const locked=isHabitLocked(h,key);
@@ -578,7 +642,8 @@ function TodayTab({data,setData,supplements,habits,dayFields}){
           // показываем заблокированную добавку только если у неё есть версия, которая начнётся позже
           return h.supplement?.versions?.some(v=>v.from>key);
         }).map(h=>{
-          const done=!!day.habits?.[h.id];
+          const done=isHabitDone(h,day,key);
+          const skipped=h.isSupplement&&day.habits?.[h.id]===false&&prefs.assumeTaken;
           const locked=isHabitLocked(h,key);
           const subtitle=h.isSupplement&&!locked?supplementSubtitle(h.supplement,key):"";
           const nextVersion=h.isSupplement&&locked?h.supplement?.versions?.find(v=>v.from>key&&(v.until==null||key<=v.until)):null;
@@ -588,7 +653,7 @@ function TodayTab({data,setData,supplements,habits,dayFields}){
               background:locked?"#0d0d12":done?"#052e16":"#0d0d12",
               border:`1px solid ${locked?"#1e1e28":done?"#166534":"#1e1e28"}`,
               borderRadius:8,padding:"11px 12px",marginBottom:6,
-              color:locked?"#374151":done?"#4ade80":"#6b7280",
+              color:locked?"#374151":done?"#4ade80":skipped?"#f87171":"#6b7280",
               fontSize:14,cursor:locked?"default":"pointer",transition:"all 0.12s",textAlign:"left",
               opacity:locked?0.55:1,
             }}>
@@ -597,7 +662,7 @@ function TodayTab({data,setData,supplements,habits,dayFields}){
                 <div>{h.label}{locked&&nextVersion&&<span style={{fontSize:10,color:"#374151",marginLeft:6}}>с {parseKey(nextVersion.from).toLocaleDateString("ru-RU",{day:"numeric",month:"long"})}</span>}</div>
                 {subtitle&&<div style={{fontSize:10,color:done?"#4ade80aa":"#4b5563",marginTop:1}}>{subtitle}</div>}
               </span>
-              <span style={{fontSize:18}}>{locked?"🔒":done?"✓":"○"}</span>
+              <span style={{fontSize:18}}>{locked?"🔒":done?"✓":skipped?"✕":"○"}</span>
             </button>
           );
         })}
@@ -606,10 +671,23 @@ function TodayTab({data,setData,supplements,habits,dayFields}){
         </div>
       </div>
 
-      {/* Кастомные поля дня */}
-      {(dayFields||[]).filter(f=>!f.archivedAt).map(field=>(
+      {/* Основные поля дня */}
+      {(dayFields||[]).filter(f=>!f.archivedAt&&f.core).map(field=>(
         <DayFieldInput key={field.id} field={field} value={day[field.id]} onChange={v=>set({[field.id]:v})}/>
       ))}
+
+      {/* Дополнительные поля — свёрнуты */}
+      {(dayFields||[]).filter(f=>!f.archivedAt&&!f.core).length>0&&(
+        <>
+          <button onClick={()=>setShowMore(m=>!m)} style={{width:"100%",padding:"10px 0",marginBottom:10,borderRadius:8,background:"#0d0d12",border:"1px solid #1e1e28",color:"#6b7280",fontSize:12,cursor:"pointer"}}>
+            {showMore?"▲ Скрыть дополнительные поля":"▼ Дополнительные поля ("+(dayFields||[]).filter(f=>!f.archivedAt&&!f.core).length+")"}
+          </button>
+          {showMore&&(dayFields||[]).filter(f=>!f.archivedAt&&!f.core).map(field=>(
+            <DayFieldInput key={field.id} field={field} value={day[field.id]} onChange={v=>set({[field.id]:v})}/>
+          ))}
+        </>
+      )}
+
 
       <div style={S.card}>
         <span style={S.lbl}>Заметки дня</span>
@@ -708,7 +786,7 @@ function CalendarTab({data,supplements,habits}){
               <div style={{display:"flex",flexWrap:"wrap",gap:5,marginBottom:10}}>
                 {selectedDay.habits?.workout&&<span style={{padding:"4px 8px",borderRadius:6,fontSize:11,background:"#052e16",color:"#4ade80",border:"1px solid #166534"}}>🏋️ Тренировка</span>}
                 {getEffectiveHabits(supplements,habits).filter(h=>!isHabitLocked(h,selected)).map(h=>{
-                  const done=!!selectedDay.habits?.[h.id];
+                  const done=isHabitDone(h,selectedDay,selected);
                   const subtitle=h.isSupplement?supplementSubtitle(h.supplement,selected):"";
                   return <span key={h.id} style={{padding:"4px 8px",borderRadius:6,fontSize:11,background:done?"#052e16":"#1a1a1a",color:done?"#4ade80":"#4b5563",border:`1px solid ${done?"#166534":"#1e1e28"}`}}>{h.icon} {h.label}{subtitle&&done?` (${subtitle})`:""}</span>;
                 })}
@@ -770,7 +848,7 @@ function StatsTab({data,supplements,habits}){
   const goodSleepCount=days.filter(k=>data[k]?.sleepQuality===3).length;
   const habitStats=getEffectiveHabits(supplements,habits).map(h=>{
     const eligibleDays=days.filter(k=>!isHabitLocked(h,k));
-    const count=eligibleDays.filter(k=>data[k]?.habits?.[h.id]).length;
+    const count=eligibleDays.filter(k=>isHabitDone(h,data[k],k)).length;
     return {...h,pct:eligibleDays.length?Math.round((count/eligibleDays.length)*100):0};
   });
 
@@ -1238,7 +1316,7 @@ function IngredientsEditor({ingredients,onChange}){
           <input value={ing.name} onChange={e=>update(ing.id,{name:e.target.value})} style={{...S.input,padding:"8px 10px",fontSize:12}} placeholder="B12 (метилкобаламин)"/>
           <input type="number" step="0.01" value={ing.amount} onChange={e=>update(ing.id,{amount:e.target.value})} style={{...S.input,padding:"8px 8px",fontSize:12}} placeholder="500"/>
           <select value={ing.unit} onChange={e=>update(ing.id,{unit:e.target.value})} style={{...S.input,padding:"8px 4px",fontSize:12}}>
-            {DOSE_UNITS.map(u=><option key={u} value={u}>{u}</option>)}
+            {getDoseUnits(ing.unit).map(u=><option key={u} value={u}>{u}</option>)}
           </select>
           <button onClick={()=>remove(ing.id)} style={{background:"#1a0000",border:"1px solid #991b1b",borderRadius:6,color:"#f87171",fontSize:14,cursor:"pointer",height:34}}>x</button>
         </div>
@@ -1360,7 +1438,7 @@ function SupplementCard({supplement, onUpdate, onArchive, onUnarchive}){
                     <div>
                       <label style={{fontSize:10,color:"#4b5563",display:"block",marginBottom:3}}>Ед.</label>
                       <select value={form.unit} onChange={e=>setForm(f=>({...f,unit:e.target.value}))} style={{...S.input,padding:"10px 6px"}}>
-                        {DOSE_UNITS.map(u=><option key={u} value={u}>{u}</option>)}
+                        {getDoseUnits(form.unit).map(u=><option key={u} value={u}>{u}</option>)}
                       </select>
                     </div>
                   </div>
@@ -1476,7 +1554,7 @@ function NewSupplementForm({onCreate, onCancel}){
             <div>
               <label style={{fontSize:10,color:"#4b5563",display:"block",marginBottom:3}}>Ед.</label>
               <select value={unit} onChange={e=>setUnit(e.target.value)} style={{...S.input,padding:"10px 6px"}}>
-                {DOSE_UNITS.map(u=><option key={u} value={u}>{u}</option>)}
+                {getDoseUnits(unit).map(u=><option key={u} value={u}>{u}</option>)}
               </select>
             </div>
           </div>
@@ -1799,6 +1877,10 @@ function FieldForm({form, setForm, onSave, onCancel, saveLabel}){
           </div>
         )}
       </div>
+      <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12,color:"#9ca3af",marginBottom:10,cursor:"pointer"}}>
+        <input type="checkbox" checked={!!form.core} onChange={e=>setForm(f=>({...f,core:e.target.checked}))}/>
+        Основное поле (всегда на виду, остальные свёрнуты)
+      </label>
       {form.type==="choice"&&(
         <div style={{marginBottom:8}}>
           <label style={{fontSize:10,color:"#4b5563",display:"block",marginBottom:6}}>Варианты выбора</label>
@@ -2121,6 +2203,56 @@ function NotificationsSettings(){
   );
 }
 
+function MiscSettings(){
+  const [units,setUnits]=React.useState(()=>{ const u=load(SK_UNITS,null); return Array.isArray(u)&&u.length?u:DEFAULT_UNITS; });
+  const [prefs,setPrefs]=React.useState(()=>getPrefs());
+  const [newUnit,setNewUnit]=React.useState("");
+
+  function persistUnits(next){ setUnits(next); save(SK_UNITS,next); }
+  function addUnit(){
+    const u=newUnit.trim();
+    if(!u||units.includes(u)) return;
+    persistUnits([...units,u]); setNewUnit("");
+  }
+  function removeUnit(u){ if(units.length<=1) return; persistUnits(units.filter(x=>x!==u)); }
+  function setAssume(v){
+    const next={...prefs,assumeTaken:v,defaultsFrom:prefs.defaultsFrom||todayKey()};
+    setPrefs(next); save(SK_PREFS,next);
+  }
+
+  return (
+    <div>
+      <div style={S.card}>
+        <div style={{fontSize:13,color:"#e2ddd6",fontWeight:600,marginBottom:4}}>Единицы дозировки</div>
+        <div style={{fontSize:11,color:"#4b5563",marginBottom:10}}>Список в выпадающих меню у добавок. Единица, уже использованная в добавке, остаётся у неё даже если убрать её из списка.</div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:10}}>
+          {units.map(u=>(
+            <span key={u} style={{display:"inline-flex",alignItems:"center",gap:6,padding:"6px 10px",borderRadius:8,background:"#0d0d12",border:"1px solid #1e1e28",fontSize:13,color:"#e2ddd6"}}>
+              {u}
+              <button onClick={()=>removeUnit(u)} style={{background:"none",border:"none",color:"#f87171",cursor:"pointer",fontSize:12,padding:0}}>✕</button>
+            </span>
+          ))}
+        </div>
+        <div style={{display:"flex",gap:6}}>
+          <input value={newUnit} onChange={e=>setNewUnit(e.target.value)} placeholder="Например: МЕ, КОЕ, капс." style={{...S.input,flex:1}}/>
+          <button onClick={addUnit} style={{...arrowBtn,fontSize:14,padding:"0 14px"}}>+</button>
+        </div>
+        <button onClick={()=>persistUnits(DEFAULT_UNITS)} style={{marginTop:10,background:"none",border:"none",color:"#6b7280",fontSize:11,cursor:"pointer",padding:0}}>Вернуть стандартный список</button>
+      </div>
+      <div style={S.card}>
+        <div style={{fontSize:13,color:"#e2ddd6",fontWeight:600,marginBottom:4}}>Режим «как обычно»</div>
+        <div style={{fontSize:11,color:"#4b5563",marginBottom:10}}>Добавки считаются принятыми, пока вы не отметите пропуск. Действует с {prefs.defaultsFrom?parseKey(prefs.defaultsFrom).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}):"момента включения"}, прошлые записи не меняются.</div>
+        <button onClick={()=>setAssume(!prefs.assumeTaken)} style={{
+          padding:"9px 18px",borderRadius:8,cursor:"pointer",fontSize:13,
+          background:prefs.assumeTaken?"#052e16":"#0d0d12",
+          border:`1px solid ${prefs.assumeTaken?"#166534":"#1e1e28"}`,
+          color:prefs.assumeTaken?"#4ade80":"#6b7280",
+        }}>{prefs.assumeTaken?"✓ Включён":"Выключен"}</button>
+      </div>
+    </div>
+  );
+}
+
 function ExportImportSettings({allData, setAllData}){
   const [importError,setImportError]=React.useState("");
   const [imported,setImported]=React.useState(false);
@@ -2138,6 +2270,10 @@ function ExportImportSettings({allData, setAllData}){
       measures:   load(SK_MEASURES,[]),
       weights:    load(SK_WEIGHTS,[]),
       nutrition:  load(SK_NUTRITION,{}),
+      dayFields:  load(SK_DAY_FIELDS,[]),
+      units:      load(SK_UNITS,DEFAULT_UNITS),
+      prefs:      load(SK_PREFS,{}),
+      notif:      load(NK_NOTIF,null),
     };
     const json=JSON.stringify(bundle,null,2);
     const blob=new Blob([json],{type:"application/json"});
@@ -2167,6 +2303,10 @@ function ExportImportSettings({allData, setAllData}){
         if(bundle.measures)   save(SK_MEASURES,bundle.measures);
         if(bundle.weights)    save(SK_WEIGHTS,bundle.weights);
         if(bundle.nutrition)  save(SK_NUTRITION,bundle.nutrition);
+        if(bundle.dayFields)  save(SK_DAY_FIELDS,bundle.dayFields);
+        if(bundle.units)      save(SK_UNITS,bundle.units);
+        if(bundle.prefs)      save(SK_PREFS,bundle.prefs);
+        if(bundle.notif)      save(NK_NOTIF,bundle.notif);
         setImportError("");
         setImported(true);
         setTimeout(()=>window.location.reload(),800);
@@ -2217,6 +2357,7 @@ function SettingsTab({supplements, setSupplements, habits, setHabits, dayFields,
     {id:"habits",  label:"Привычки"},
     {id:"supps",   label:"Добавки"},
     {id:"notif",   label:"Уведомления"},
+    {id:"misc",    label:"Единицы"},
     {id:"export",  label:"Данные"},
   ];
 
@@ -2235,6 +2376,7 @@ function SettingsTab({supplements, setSupplements, habits, setHabits, dayFields,
       {section==="habits"&&<HabitsSettings habits={habits} setHabits={setHabits}/>}
       {section==="supps"&&<SupplementsTab supplements={supplements} setSupplements={setSupplements}/>}
       {section==="notif"&&<NotificationsSettings/>}
+      {section==="misc"&&<MiscSettings/>}
       {section==="export"&&<ExportImportSettings allData={allData} setAllData={setAllData}/>}
     </div>
   );
@@ -2338,6 +2480,21 @@ function runMigrationV7Once(){
   save(SK_MIGRATED_V7,true);
 }
 runMigrationV7Once();
+
+const SK_MIGRATED_V9 = "my_migrated_v9";
+
+function runMigrationV9Once(){
+  if(load(SK_MIGRATED_V9,false)) return;
+  // режим «как обычно» включается с сегодняшнего дня, история не трогается
+  if(!load(SK_PREFS,null)) save(SK_PREFS,{assumeTaken:true,defaultsFrom:todayKey()});
+  // основные поля: сон (качество, часы) и настроение
+  const fields=load(SK_DAY_FIELDS,null);
+  if(Array.isArray(fields)){
+    save(SK_DAY_FIELDS,fields.map(f=>f.core===undefined?{...f,core:["mood","sleepQuality","sleepHours"].includes(f.id)}:f));
+  }
+  save(SK_MIGRATED_V9,true);
+}
+runMigrationV9Once();
 
 function App(){
   const [tab,setTab]=React.useState(0);
