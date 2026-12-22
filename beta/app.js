@@ -4640,6 +4640,16 @@ function buildReminderIcs(hour, minute, title) {
 function downloadIcs(hour, minute, title) {
   const ics = buildReminderIcs(hour, minute, title);
   const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isAndroid = /Android/.test(navigator.userAgent);
+  if (isAndroid) {
+    const st = new Date();
+    st.setHours(hour, minute, 0, 0);
+    if (st <= new Date()) st.setDate(st.getDate() + 1);
+    const en = new Date(st.getTime() + 10 * 60000);
+    const f = d => d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "T" + pad2(d.getHours()) + pad2(d.getMinutes()) + "00";
+    window.open("https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + f(st) + "/" + f(en) + "&recur=" + encodeURIComponent("RRULE:FREQ=DAILY") + "&details=" + encodeURIComponent("Откройте трекер: это займёт около 20 секунд"), "_blank");
+    return;
+  }
   if (isIos) {
     window.location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
   } else {
@@ -4721,7 +4731,7 @@ function ReminderBlock({
       marginTop: 8,
       lineHeight: 1.5
     }
-  }, "Откроется событие календаря с повтором каждый день и сигналом. Подтвердите добавление. Если файл не открылся сам, найдите его в «Файлах» или в загрузках и откройте. Напоминание живёт в календаре телефона и приходит, даже когда трекер закрыт."));
+  }, "Откроется календарь с готовым событием: повтор каждый день. Нажмите «Сохранить» (на Android откроется Google Календарь, на iPhone «Добавить»). Если календарь не открылся, поставьте будильник с подписью «Заполнить трекер» в приложении «Часы». Напоминание живёт в календаре телефона и приходит, даже когда трекер закрыт."));
 }
 function ReminderSettings() {
   const [hour, setHour] = React.useState(22);
@@ -5138,7 +5148,9 @@ function Onboarding({
   const [sAmount, setSAmount] = React.useState("");
   const [sUnit, setSUnit] = React.useState("мг");
   const [sQty, setSQty] = React.useState(1);
-  const [sWhen, setSWhen] = React.useState(["Утром"]);
+  const [sWhen, setSWhen] = React.useState([]);
+  const [sMeal, setSMeal] = React.useState("");
+  const [sMore, setSMore] = React.useState(false);
   const [sOpen, setSOpen] = React.useState(false);
   const [hOpen, setHOpen] = React.useState(false);
   const [habs, setHabs] = React.useState([]);
@@ -5158,12 +5170,15 @@ function Onboarding({
       amount: sAmount,
       unit: sUnit,
       qty: sQty,
-      when: sWhen
+      when: sWhen,
+      meal: sMeal
     }]);
     setSName("");
     setSAmount("");
     setSQty(1);
-    setSWhen(["Утром"]);
+    setSWhen([]);
+    setSMeal("");
+    setSMore(false);
     setSOpen(false);
   }
   function toggleWhen(w) {
@@ -5213,15 +5228,26 @@ function Onboarding({
       icon: "✅",
       archivedAt: null
     }));
+    const suppText = (x, per) => x.name + (x.amount !== "" ? " " + x.amount + " " + x.unit : "") + (per ? " × " + per : "") + (x.meal ? " · " + x.meal : "");
     const sched = INTAKE_SLOTS.map(slot => ({
       id: newSectionId(),
       title: slot,
       rows: supps.filter(x => x.when.includes(slot)).map(x => ({
         id: newRowId(),
         time: "",
-        text: x.name + (x.amount !== "" ? " " + x.amount + " " + x.unit : "") + (x.qty > 1 ? " × " + x.qty + " шт" : "")
+        text: suppText(x, x.when.length > 1 && x.qty % x.when.length === 0 ? x.qty / x.when.length : x.when.length > 1 ? x.qty + " в день" : x.qty)
       }))
     })).filter(sec => sec.rows.length);
+    const noTime = supps.filter(x => !x.when.length);
+    if (noTime.length) sched.push({
+      id: newSectionId(),
+      title: "Добавки",
+      rows: noTime.map(x => ({
+        id: newRowId(),
+        time: "",
+        text: suppText(x, x.qty + " в день")
+      }))
+    });
     if (sched.length) save(SK_SCHEDULE, sched);
     save(SK_DAY_FIELDS, fields);
     save(SK_SUPPLEMENTS, suppList);
@@ -5403,7 +5429,7 @@ function Onboarding({
       fontSize: 13,
       color: "#e2ddd6"
     }
-  }, "💊 ", s.name, s.amount !== "" ? " · " + s.amount + " " + s.unit : "", s.qty > 1 ? " × " + s.qty + " шт" : "", s.when.length ? " · " + s.when.join(", ").toLowerCase() : ""), /*#__PURE__*/React.createElement("button", {
+  }, "💊 ", s.name, s.amount !== "" ? " · " + s.amount + " " + s.unit : "", " × " + s.qty + " в день", s.when.length ? " · " + s.when.join(", ").toLowerCase() : "", s.meal ? " · " + s.meal : ""), /*#__PURE__*/React.createElement("button", {
     onClick: () => setSupps(a => a.filter((_, j) => j !== i)),
     style: {
       ...arrowBtn,
@@ -5434,6 +5460,62 @@ function Onboarding({
     }
   }), /*#__PURE__*/React.createElement("label", {
     style: fl
+  }, "Сколько капсул или таблеток в день"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 12,
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => setSQty(q => Math.max(1, q - 1)),
+    style: {
+      ...arrowBtn,
+      height: 38,
+      width: 44,
+      fontSize: 18
+    }
+  }, "−"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 18,
+      color: "#e2ddd6",
+      minWidth: 24,
+      textAlign: "center"
+    }
+  }, sQty), /*#__PURE__*/React.createElement("button", {
+    onClick: () => setSQty(q => Math.min(20, q + 1)),
+    style: {
+      ...arrowBtn,
+      height: 38,
+      width: 44,
+      fontSize: 18
+    }
+  }, "+")), /*#__PURE__*/React.createElement("button", {
+    onClick: () => setSMore(m => !m),
+    style: {
+      width: "100%",
+      textAlign: "left",
+      padding: "10px 0",
+      background: "none",
+      border: "none",
+      borderTop: "1px solid #1e1e28",
+      color: "#9ca3af",
+      fontSize: 13,
+      cursor: "pointer",
+      marginBottom: sMore ? 8 : 12
+    }
+  }, sMore ? "▾" : "▸", " Подробнее (необязательно)"), sMore && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "#4b5563",
+      marginBottom: 10
+    }
+  }, "Можно заполнить позже: Настройки → Добавки и вкладка «График»."), /*#__PURE__*/React.createElement("label", {
+    style: fl
   }, "Доза в одной капсуле или таблетке"), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
@@ -5460,44 +5542,12 @@ function Onboarding({
     value: u
   }, u)))), /*#__PURE__*/React.createElement("label", {
     style: fl
-  }, "Сколько штук за один приём"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      gap: 12,
-      marginBottom: 10
-    }
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: () => setSQty(q => Math.max(1, q - 1)),
-    style: {
-      ...arrowBtn,
-      height: 38,
-      width: 44,
-      fontSize: 18
-    }
-  }, "−"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 18,
-      color: "#e2ddd6",
-      minWidth: 24,
-      textAlign: "center"
-    }
-  }, sQty), /*#__PURE__*/React.createElement("button", {
-    onClick: () => setSQty(q => Math.min(20, q + 1)),
-    style: {
-      ...arrowBtn,
-      height: 38,
-      width: 44,
-      fontSize: 18
-    }
-  }, "+")), /*#__PURE__*/React.createElement("label", {
-    style: fl
   }, "Когда принимаете (можно несколько)"), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       flexWrap: "wrap",
       gap: 6,
-      marginBottom: 12
+      marginBottom: 10
     }
   }, INTAKE_SLOTS.map(w => {
     const on = sWhen.includes(w);
@@ -5514,7 +5564,30 @@ function Onboarding({
         color: on ? "#4ade80" : "#9ca3af"
       }
     }, w);
-  })), /*#__PURE__*/React.createElement("div", {
+  })), /*#__PURE__*/React.createElement("label", {
+    style: fl
+  }, "Относительно еды"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 6
+    }
+  }, ["натощак", "до еды", "во время еды", "после еды"].map(m => {
+    const on = sMeal === m;
+    return /*#__PURE__*/React.createElement("button", {
+      key: m,
+      onClick: () => setSMeal(on ? "" : m),
+      style: {
+        padding: "8px 12px",
+        borderRadius: 8,
+        fontSize: 13,
+        cursor: "pointer",
+        background: on ? "#052e16" : "#13131a",
+        border: `1px solid ${on ? "#166534" : "#1e1e28"}`,
+        color: on ? "#4ade80" : "#9ca3af"
+      }
+    }, m);
+  }))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 8
