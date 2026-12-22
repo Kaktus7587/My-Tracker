@@ -602,7 +602,7 @@ function TodayTab({data,setData,supplements,habits,dayFields}){
         <div style={{...S.card,borderColor:"#92400e"}}>
           <div style={{fontSize:12,color:"#eab308",marginBottom:6}}>Без записи за вчера и позавчера: {missedKeys.length} дн.</div>
           <div style={{fontSize:10,color:"#6b7280",marginBottom:8}}>Закроются как «всё по плану»: добавки приняты, поля сна и настроения останутся пустыми.</div>
-          <button onClick={closeMissed} style={{...S.saveBtn,padding:"9px 0",fontSize:12}}>Закрыть пропущенные дни как обычно</button>
+          <button onClick={closeMissed} style={{...S.saveBtn,padding:"9px 0",fontSize:12}}>Заполнить все пропущенные дни</button>
         </div>
       )}
 

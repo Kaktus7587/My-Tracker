@@ -795,7 +795,7 @@ function TodayTab({
       padding: "9px 0",
       fontSize: 12
     }
-  }, "Закрыть пропущенные дни как обычно")), /*#__PURE__*/React.createElement("button", {
+  }, "Заполнить все пропущенные дни")), /*#__PURE__*/React.createElement("button", {
     onClick: () => setSurvey(true),
     style: {
       ...S.saveBtn,
