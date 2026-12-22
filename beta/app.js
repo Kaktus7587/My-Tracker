@@ -667,20 +667,8 @@ function TodayTab({
   const [survey, setSurvey] = React.useState(false);
   const viewedDate = parseKey(key);
   const dayTitle = dayOffset === 0 ? "СЕГОДНЯ" : "ВЧЕРА";
-  const dayWorkoutLabel = dayOffset === 0 ? "Тренировка сегодня" : "Тренировка вчера";
   const weekStart = getWeekStart();
-  const weekWorkouts = Object.entries(data).filter(([k, v]) => k >= weekStart && v?.habits?.workout).length;
   const curMonth = todayKey().slice(0, 7);
-  const monthWorkouts = Object.entries(data).filter(([k, v]) => k.startsWith(curMonth) && v?.habits?.workout).length;
-  const todayWorkout = !!day.habits?.workout;
-  function toggleWorkout() {
-    set({
-      habits: {
-        ...day.habits,
-        workout: !todayWorkout
-      }
-    });
-  }
   const maxScore = getMaxScore(key, supplements, habits);
   const score = getDayScore(day, key, supplements, habits);
   const pct = maxScore > 0 ? Math.round(score / maxScore * 100) : 0;
@@ -811,90 +799,6 @@ function TodayTab({
       marginBottom: 10
     }
   }, "▶ Пройти опрос по шагам"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      ...S.card,
-      padding: "12px 16px"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: 10
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      gap: 10
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 22
-    }
-  }, "🏋️"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 14,
-      color: "#e2ddd6"
-    }
-  }, dayWorkoutLabel)), /*#__PURE__*/React.createElement("button", {
-    onClick: toggleWorkout,
-    style: {
-      padding: "8px 18px",
-      borderRadius: 8,
-      background: todayWorkout ? "#052e16" : "#0d0d12",
-      border: `1px solid ${todayWorkout ? "#166534" : "#1e1e28"}`,
-      color: todayWorkout ? "#4ade80" : "#6b7280",
-      fontSize: 13,
-      cursor: "pointer",
-      transition: "all 0.12s"
-    }
-  }, todayWorkout ? "✓ Была" : "Отметить")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 8
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      flex: 1,
-      background: "#0d0d12",
-      borderRadius: 8,
-      padding: "8px 10px",
-      textAlign: "center"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontFamily: "'Bebas Neue',sans-serif",
-      fontSize: 22,
-      color: "#4ade80"
-    }
-  }, weekWorkouts), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 9,
-      color: "#4b5563"
-    }
-  }, "на этой неделе")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      flex: 1,
-      background: "#0d0d12",
-      borderRadius: 8,
-      padding: "8px 10px",
-      textAlign: "center"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontFamily: "'Bebas Neue',sans-serif",
-      fontSize: 22,
-      color: "#4ade80"
-    }
-  }, monthWorkouts), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 9,
-      color: "#4b5563"
-    }
-  }, "в ", new Date().toLocaleDateString("ru-RU", {
-    month: "long"
-  }))))), /*#__PURE__*/React.createElement("div", {
     style: S.card
   }, /*#__PURE__*/React.createElement("span", {
     style: S.lbl
@@ -1033,7 +937,6 @@ function CalendarTab({
     year: "numeric"
   });
   const monthKey = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
-  const monthWorkouts = Object.entries(data).filter(([k, v]) => k.startsWith(monthKey) && v?.habits?.workout).length;
   function prev() {
     if (viewMonth === 0) {
       setViewYear(y => y - 1);
@@ -1079,12 +982,7 @@ function CalendarTab({
       fontSize: 14,
       textTransform: "capitalize"
     }
-  }, monthName), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 10,
-      color: "#4ade80"
-    }
-  }, "🏋️ ", monthWorkouts, " тренировок")), /*#__PURE__*/React.createElement("button", {
+  }, monthName)), /*#__PURE__*/React.createElement("button", {
     onClick: next,
     style: {
       background: "none",
@@ -1146,18 +1044,7 @@ function CalendarTab({
         justifyContent: "center",
         position: "relative"
       }
-    }, d, day?.habits?.workout && /*#__PURE__*/React.createElement("span", {
-      style: {
-        position: "absolute",
-        top: 2,
-        right: 2,
-        width: 4,
-        height: 4,
-        borderRadius: "50%",
-        background: "#4ade80",
-        display: "block"
-      }
-    }));
+    }, d);
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
@@ -1184,25 +1071,7 @@ function CalendarTab({
       fontSize: 10,
       color: "#4b5563"
     }
-  }, l))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      gap: 4
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: 6,
-      height: 6,
-      borderRadius: "50%",
-      background: "#4ade80"
-    }
-  }), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 10,
-      color: "#4b5563"
-    }
-  }, "Тренировка"))), selected && /*#__PURE__*/React.createElement("div", {
+  }, l)))), selected && /*#__PURE__*/React.createElement("div", {
     style: {
       ...S.card,
       border: "1px solid #1e4620"
@@ -1236,16 +1105,7 @@ function CalendarTab({
       gap: 5,
       marginBottom: 10
     }
-  }, selectedDay.habits?.workout && /*#__PURE__*/React.createElement("span", {
-    style: {
-      padding: "4px 8px",
-      borderRadius: 6,
-      fontSize: 11,
-      background: "#052e16",
-      color: "#4ade80",
-      border: "1px solid #166534"
-    }
-  }, "🏋️ Тренировка"), getEffectiveHabits(supplements, habits).filter(h => !isHabitLocked(h, selected)).map(h => {
+  }, getEffectiveHabits(supplements, habits).filter(h => !isHabitLocked(h, selected)).map(h => {
     const done = isHabitDone(h, selectedDay, selected);
     const subtitle = h.isSupplement ? supplementSubtitle(h.supplement, selected) : "";
     return /*#__PURE__*/React.createElement("span", {
@@ -1333,7 +1193,6 @@ function StatsTab({
     }
     return s;
   }, [data, supplements]);
-  const workoutDays = days.filter(k => data[k]?.habits?.workout).length;
   const moodDays = days.filter(k => data[k]?.mood != null);
   const avgMood = moodDays.length ? (moodDays.reduce((s, k) => s + data[k].mood, 0) / moodDays.length).toFixed(1) : null;
   const goodSleepCount = days.filter(k => data[k]?.sleepQuality >= 4).length;
@@ -1347,16 +1206,6 @@ function StatsTab({
       pct: eligibleDays.length ? Math.round(count / eligibleDays.length * 100) : 0
     };
   });
-  const workoutsByMonth = React.useMemo(() => {
-    const map = {};
-    Object.entries(data).forEach(([k, v]) => {
-      if (v?.habits?.workout) {
-        const mk = getMonthKey(k);
-        map[mk] = (map[mk] || 0) + 1;
-      }
-    });
-    return Object.entries(map).sort(([a], [b]) => a.localeCompare(b)).slice(-6);
-  }, [data]);
   const heatDays = React.useMemo(() => Array.from({
     length: 90
   }, (_, i) => {
@@ -1380,7 +1229,7 @@ function StatsTab({
   }, totalDays, " дней с данными за выбранный период"), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
-      gridTemplateColumns: "1fr 1fr 1fr",
+      gridTemplateColumns: "1fr 1fr",
       gap: 8,
       marginBottom: 10
     }
@@ -1388,10 +1237,6 @@ function StatsTab({
     label: "Стрик",
     value: streak + "🔥",
     sub: "70%+ привычек"
-  }, {
-    label: "Тренировок",
-    value: workoutDays,
-    sub: "за период"
   }, {
     label: "Дней с записью",
     value: totalDays,
@@ -1469,47 +1314,7 @@ function StatsTab({
       color: "#374151",
       marginTop: 2
     }
-  }, s.sub)))), workoutsByMonth.length > 0 && /*#__PURE__*/React.createElement("div", {
-    style: S.card
-  }, /*#__PURE__*/React.createElement("span", {
-    style: S.lbl
-  }, "Тренировки по месяцам"), workoutsByMonth.map(([mk, count]) => /*#__PURE__*/React.createElement("div", {
-    key: mk,
-    style: {
-      marginBottom: 8
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      marginBottom: 4
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 12,
-      color: "#9ca3af",
-      textTransform: "capitalize"
-    }
-  }, getMonthLabel(mk)), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      fontWeight: 600,
-      color: "#4ade80"
-    }
-  }, count)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      height: 4,
-      background: "#1e1e28",
-      borderRadius: 3
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      height: "100%",
-      width: `${Math.min(count / 20 * 100, 100)}%`,
-      background: "#4ade80",
-      borderRadius: 3
-    }
-  }))))), /*#__PURE__*/React.createElement("div", {
+  }, s.sub)))), /*#__PURE__*/React.createElement("div", {
     style: S.card
   }, /*#__PURE__*/React.createElement("span", {
     style: S.lbl
@@ -1607,17 +1412,7 @@ function StatsTab({
       border: k === todayKey() ? "1px solid #4ade80" : "none",
       position: "relative"
     }
-  }, data[k]?.habits?.workout && /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      top: 1,
-      right: 1,
-      width: 3,
-      height: 3,
-      borderRadius: "50%",
-      background: "#4ade80"
-    }
-  }))))));
+  })))));
 }
 function ScheduleTab() {
   const [sections, setSections] = React.useState(() => load(SK_SCHEDULE, defaultSchedule()));
@@ -4623,7 +4418,12 @@ const FIELD_PRESETS = [{
   on: false
 }];
 const INTAKE_SLOTS = ["Утром", "Днём", "Вечером", "Перед сном"];
-const HABIT_PRESETS = ["Без алкоголя", "Прогулка", "Без экрана перед сном", "Растяжка"];
+const HABIT_PRESETS = ["Тренировка", "Без алкоголя", "Прогулка", "Без экрана перед сном", "Растяжка"];
+const HABIT_PRESET_ICONS = {
+  "Тренировка": "🏋️",
+  "Прогулка": "🚶",
+  "Растяжка": "🧘"
+};
 function pad2(n) {
   return String(n).padStart(2, "0");
 }
@@ -5225,7 +5025,7 @@ function Onboarding({
     const habitList = habs.map((n, i) => ({
       id: "habit_" + Date.now() + "_" + i,
       label: n,
-      icon: "✅",
+      icon: HABIT_PRESET_ICONS[n] || "✅",
       archivedAt: null
     }));
     const suppText = (x, per) => x.name + (x.amount !== "" ? " " + x.amount + " " + x.unit : "") + (per ? " × " + per : "") + (x.meal ? " · " + x.meal : "");
