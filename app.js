@@ -747,7 +747,11 @@ function TodayTab({
       fontSize: 13,
       cursor: "pointer"
     }
-  }, opt.label))), prefs.assumeTaken && !dayIsSaved && /*#__PURE__*/React.createElement("div", {
+  }, opt.label, !data[offsetKey(opt.offset)] && /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#eab308"
+    }
+  }, " •")))), prefs.assumeTaken && !dayIsSaved && /*#__PURE__*/React.createElement("div", {
     style: {
       ...S.card,
       border: "1px solid #166534",
@@ -765,37 +769,13 @@ function TodayTab({
       color: "#6b7280",
       marginBottom: 10
     }
-  }, "Если день прошёл по плану, добавки приняты, достаточно одного нажатия."), /*#__PURE__*/React.createElement("button", {
+  }, "Отметит добавки как принятые только за этот день. Поля сна и настроения останутся пустыми: их можно заполнить вручную или через опрос."), /*#__PURE__*/React.createElement("button", {
     onClick: closeAsUsual,
     style: {
       ...S.saveBtn,
       marginBottom: 0
     }
-  }, "✓ Всё как обычно")), missedKeys.length > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      ...S.card,
-      borderColor: "#92400e"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 12,
-      color: "#eab308",
-      marginBottom: 6
-    }
-  }, "Без записи за вчера и позавчера: ", missedKeys.length, " дн."), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 10,
-      color: "#6b7280",
-      marginBottom: 8
-    }
-  }, "Закроются как «всё по плану»: добавки приняты, поля сна и настроения останутся пустыми."), /*#__PURE__*/React.createElement("button", {
-    onClick: closeMissed,
-    style: {
-      ...S.saveBtn,
-      padding: "9px 0",
-      fontSize: 12
-    }
-  }, "Заполнить все пропущенные дни")), /*#__PURE__*/React.createElement("button", {
+  }, "✓ Заполнить все")), /*#__PURE__*/React.createElement("button", {
     onClick: () => setSurvey(true),
     style: {
       ...S.saveBtn,
@@ -5681,7 +5661,7 @@ function Onboarding({
       color: "#6b7280",
       lineHeight: 1.6
     }
-  }, "Выбрано полей: ", chosen.length, " · добавок: ", supps.length, " · привычек: ", habs.length, ".", /*#__PURE__*/React.createElement("br", null), "Каждый вечер: нажмите «Всё как обычно» или пройдите опрос по шагам на экране «Сегодня».")), /*#__PURE__*/React.createElement("div", {
+  }, "Выбрано полей: ", chosen.length, " · добавок: ", supps.length, " · привычек: ", habs.length, ".", /*#__PURE__*/React.createElement("br", null), "Каждый вечер: нажмите «Заполнить все» или пройдите опрос по шагам на экране «Сегодня».")), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 8,
