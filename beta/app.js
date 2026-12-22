@@ -4621,13 +4621,8 @@ const FIELD_PRESETS = [{
   icon: "🌙",
   unit: "раз",
   on: false
-}, {
-  id: "headache",
-  label: "Головная боль",
-  type: "yesno",
-  icon: "🤕",
-  on: false
 }];
+const INTAKE_SLOTS = ["Утром", "Днём", "Вечером", "Перед сном"];
 const HABIT_PRESETS = ["Без алкоголя", "Прогулка", "Без экрана перед сном", "Растяжка"];
 function pad2(n) {
   return String(n).padStart(2, "0");
@@ -5142,6 +5137,10 @@ function Onboarding({
   const [sName, setSName] = React.useState("");
   const [sAmount, setSAmount] = React.useState("");
   const [sUnit, setSUnit] = React.useState("мг");
+  const [sQty, setSQty] = React.useState(1);
+  const [sWhen, setSWhen] = React.useState(["Утром"]);
+  const [sOpen, setSOpen] = React.useState(false);
+  const [hOpen, setHOpen] = React.useState(false);
   const [habs, setHabs] = React.useState([]);
   const [hName, setHName] = React.useState("");
   const [hour, setHour] = React.useState(22);
@@ -5157,16 +5156,25 @@ function Onboarding({
     setSupps(a => [...a, {
       name: sName.trim(),
       amount: sAmount,
-      unit: sUnit
+      unit: sUnit,
+      qty: sQty,
+      when: sWhen
     }]);
     setSName("");
     setSAmount("");
+    setSQty(1);
+    setSWhen(["Утром"]);
+    setSOpen(false);
+  }
+  function toggleWhen(w) {
+    setSWhen(a => a.includes(w) ? a.filter(x => x !== w) : [...a, w]);
   }
   function addHabit(name) {
     const n = (name || hName).trim();
     if (!n || habs.includes(n)) return;
     setHabs(a => [...a, n]);
     setHName("");
+    setHOpen(false);
   }
   function finish() {
     const today = todayKey();
@@ -5194,7 +5202,9 @@ function Onboarding({
         form: "",
         amount: s.amount === "" ? "" : parseFloat(s.amount),
         unit: s.unit,
-        ingredients: []
+        ingredients: [],
+        perIntake: s.qty,
+        when: s.when
       }]
     }));
     const habitList = habs.map((n, i) => ({
@@ -5203,6 +5213,16 @@ function Onboarding({
       icon: "✅",
       archivedAt: null
     }));
+    const sched = INTAKE_SLOTS.map(slot => ({
+      id: newSectionId(),
+      title: slot,
+      rows: supps.filter(x => x.when.includes(slot)).map(x => ({
+        id: newRowId(),
+        time: "",
+        text: x.name + (x.amount !== "" ? " " + x.amount + " " + x.unit : "") + (x.qty > 1 ? " × " + x.qty + " шт" : "")
+      }))
+    })).filter(sec => sec.rows.length);
+    if (sched.length) save(SK_SCHEDULE, sched);
     save(SK_DAY_FIELDS, fields);
     save(SK_SUPPLEMENTS, suppList);
     save(SK_HABITS, habitList);
@@ -5226,6 +5246,22 @@ function Onboarding({
     color: "#4ade80",
     fontSize: 14,
     cursor: "pointer"
+  };
+  const bigAdd = {
+    width: "100%",
+    padding: "14px 0",
+    borderRadius: 10,
+    background: "#0d0d12",
+    border: "1px dashed #166534",
+    color: "#4ade80",
+    fontSize: 14,
+    cursor: "pointer"
+  };
+  const fl = {
+    fontSize: 10,
+    color: "#6b7280",
+    display: "block",
+    marginBottom: 4
   };
   const btnBack = {
     flex: 1,
@@ -5367,7 +5403,7 @@ function Onboarding({
       fontSize: 13,
       color: "#e2ddd6"
     }
-  }, "💊 ", s.name, s.amount !== "" ? " · " + s.amount + " " + s.unit : ""), /*#__PURE__*/React.createElement("button", {
+  }, "💊 ", s.name, s.amount !== "" ? " · " + s.amount + " " + s.unit : "", s.qty > 1 ? " × " + s.qty + " шт" : "", s.when.length ? " · " + s.when.join(", ").toLowerCase() : ""), /*#__PURE__*/React.createElement("button", {
     onClick: () => setSupps(a => a.filter((_, j) => j !== i)),
     style: {
       ...arrowBtn,
@@ -5376,19 +5412,34 @@ function Onboarding({
       background: "#1a0000",
       fontSize: 11
     }
-  }, "✕"))), /*#__PURE__*/React.createElement("input", {
+  }, "✕"))), !sOpen ? /*#__PURE__*/React.createElement("button", {
+    onClick: () => setSOpen(true),
+    style: bigAdd
+  }, "＋ Добавить препарат или добавку") : /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: 12,
+      borderRadius: 10,
+      background: "#0d0d12",
+      border: "1px solid #166534"
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: fl
+  }, "Название"), /*#__PURE__*/React.createElement("input", {
     value: sName,
     onChange: e => setSName(e.target.value),
-    placeholder: "Название, например Магний",
+    placeholder: "Например: Магний",
     style: {
       ...S.input,
-      marginBottom: 8
+      marginBottom: 10
     }
-  }), /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("label", {
+    style: fl
+  }, "Доза в одной капсуле или таблетке"), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
-      gridTemplateColumns: "1fr 90px auto",
-      gap: 8
+      gridTemplateColumns: "1fr 90px",
+      gap: 8,
+      marginBottom: 10
     }
   }, /*#__PURE__*/React.createElement("input", {
     type: "number",
@@ -5407,15 +5458,82 @@ function Onboarding({
   }, units.map(u => /*#__PURE__*/React.createElement("option", {
     key: u,
     value: u
-  }, u))), /*#__PURE__*/React.createElement("button", {
-    onClick: addSupp,
+  }, u)))), /*#__PURE__*/React.createElement("label", {
+    style: fl
+  }, "Сколько штук за один приём"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 12,
+      marginBottom: 10
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => setSQty(q => Math.max(1, q - 1)),
     style: {
       ...arrowBtn,
-      fontSize: 16,
-      padding: "0 14px",
-      height: 40
+      height: 38,
+      width: 44,
+      fontSize: 18
     }
-  }, "+"))), step === 3 && /*#__PURE__*/React.createElement("div", {
+  }, "−"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 18,
+      color: "#e2ddd6",
+      minWidth: 24,
+      textAlign: "center"
+    }
+  }, sQty), /*#__PURE__*/React.createElement("button", {
+    onClick: () => setSQty(q => Math.min(20, q + 1)),
+    style: {
+      ...arrowBtn,
+      height: 38,
+      width: 44,
+      fontSize: 18
+    }
+  }, "+")), /*#__PURE__*/React.createElement("label", {
+    style: fl
+  }, "Когда принимаете (можно несколько)"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 6,
+      marginBottom: 12
+    }
+  }, INTAKE_SLOTS.map(w => {
+    const on = sWhen.includes(w);
+    return /*#__PURE__*/React.createElement("button", {
+      key: w,
+      onClick: () => toggleWhen(w),
+      style: {
+        padding: "8px 12px",
+        borderRadius: 8,
+        fontSize: 13,
+        cursor: "pointer",
+        background: on ? "#052e16" : "#13131a",
+        border: `1px solid ${on ? "#166534" : "#1e1e28"}`,
+        color: on ? "#4ade80" : "#9ca3af"
+      }
+    }, w);
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => setSOpen(false),
+    style: {
+      ...btnBack,
+      padding: "11px 0"
+    }
+  }, "Отмена"), /*#__PURE__*/React.createElement("button", {
+    onClick: addSupp,
+    disabled: !sName.trim(),
+    style: {
+      ...btnNext,
+      padding: "11px 0",
+      opacity: sName.trim() ? 1 : 0.4
+    }
+  }, "Добавить")))), step === 3 && /*#__PURE__*/React.createElement("div", {
     style: S.card
   }, /*#__PURE__*/React.createElement("span", {
     style: S.lbl
@@ -5472,28 +5590,44 @@ function Onboarding({
       background: "#1a0000",
       fontSize: 11
     }
-  }, "✕"))), /*#__PURE__*/React.createElement("div", {
+  }, "✕"))), !hOpen ? /*#__PURE__*/React.createElement("button", {
+    onClick: () => setHOpen(true),
+    style: bigAdd
+  }, "＋ Добавить свою привычку") : /*#__PURE__*/React.createElement("div", {
     style: {
-      display: "flex",
-      gap: 8
+      padding: 12,
+      borderRadius: 10,
+      background: "#0d0d12",
+      border: "1px solid #166534"
     }
   }, /*#__PURE__*/React.createElement("input", {
     value: hName,
     onChange: e => setHName(e.target.value),
-    placeholder: "Своя привычка",
+    placeholder: "Например: Без сахара",
     style: {
       ...S.input,
-      flex: 1
+      marginBottom: 10
     }
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: () => addHabit(),
+  }), /*#__PURE__*/React.createElement("div", {
     style: {
-      ...arrowBtn,
-      fontSize: 16,
-      padding: "0 14px",
-      height: 40
+      display: "flex",
+      gap: 8
     }
-  }, "+"))), step === 4 && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => setHOpen(false),
+    style: {
+      ...btnBack,
+      padding: "11px 0"
+    }
+  }, "Отмена"), /*#__PURE__*/React.createElement("button", {
+    onClick: () => addHabit(),
+    disabled: !hName.trim(),
+    style: {
+      ...btnNext,
+      padding: "11px 0",
+      opacity: hName.trim() ? 1 : 0.4
+    }
+  }, "Добавить")))), step === 4 && /*#__PURE__*/React.createElement("div", {
     style: S.card
   }, /*#__PURE__*/React.createElement("span", {
     style: S.lbl
