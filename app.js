@@ -58,7 +58,7 @@ function defaultDayFields() {
     core: true
   }];
 }
-const HABIT_ICONS = ["🚫", "😴", "💪", "🏃", "📵", "🧘", "📚", "💊", "🥗", "💧", "🎯", "✅", "🔒", "⚡", "🌿"];
+const HABIT_ICONS = ["🚫", "😴", "💪", "🏃", "📵", "🧘", "📚", "💊", "🥗", "💧", "🎯", "🔹", "🔒", "⚡", "🌿"];
 function defaultHabits() {
   return [];
 }
@@ -751,7 +751,7 @@ function TodayTab({
     style: {
       color: "#eab308"
     }
-  }, " •")))), prefs.assumeTaken && !dayIsSaved && /*#__PURE__*/React.createElement("div", {
+  }, " •")))), prefs.assumeTaken && !day.closedAsUsual && /*#__PURE__*/React.createElement("div", {
     style: {
       ...S.card,
       border: "1px solid #166534",
@@ -4494,6 +4494,15 @@ function initOnce() {
   save("tt_init_v1", true);
 }
 initOnce();
+(function () {
+  if (load("tt_init_v2", false)) return;
+  const hs = load(SK_HABITS, null);
+  if (Array.isArray(hs)) save(SK_HABITS, hs.map(h => h && h.icon === "✅" ? {
+    ...h,
+    icon: "🔹"
+  } : h));
+  save("tt_init_v2", true);
+})();
 
 // ═══ TESTER: версия, напоминание (.ics), отчёт, опрос, первичная настройка ═══
 const APP_VERSION = "1.0";
@@ -5145,7 +5154,7 @@ function Onboarding({
     const habitList = habs.map((n, i) => ({
       id: "habit_" + Date.now() + "_" + i,
       label: n,
-      icon: HABIT_PRESET_ICONS[n] || "✅",
+      icon: HABIT_PRESET_ICONS[n] || "🔹",
       archivedAt: null
     }));
     const suppText = (x, per) => x.name + (x.amount !== "" ? " " + x.amount + " " + x.unit : "") + (per ? " × " + per : "") + (x.meal ? " · " + x.meal : "");
