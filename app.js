@@ -4516,7 +4516,7 @@ function initOnce() {
 initOnce();
 
 // ═══ TESTER: версия, напоминание (.ics), отчёт, опрос, первичная настройка ═══
-const APP_VERSION = "tester-1";
+const APP_VERSION = "1.0";
 const SK_ONBOARDED = "tt_onboarded";
 const FIELD_PRESETS = [{
   id: "mood",
