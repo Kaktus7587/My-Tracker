@@ -4120,6 +4120,143 @@ function HabitsSettings({
     }
   }, "↩"))))));
 }
+function MiscSettings() {
+  const [units, setUnits] = React.useState(() => {
+    const u = load(SK_UNITS, null);
+    return Array.isArray(u) && u.length ? u : DEFAULT_UNITS;
+  });
+  const [prefs, setPrefs] = React.useState(() => getPrefs());
+  const [newUnit, setNewUnit] = React.useState("");
+  function persistUnits(next) {
+    setUnits(next);
+    save(SK_UNITS, next);
+  }
+  function addUnit() {
+    const u = newUnit.trim();
+    if (!u || units.includes(u)) return;
+    persistUnits([...units, u]);
+    setNewUnit("");
+  }
+  function removeUnit(u) {
+    if (units.length <= 1) return;
+    persistUnits(units.filter(x => x !== u));
+  }
+  function setAssume(v) {
+    const next = {
+      ...prefs,
+      assumeTaken: v,
+      defaultsFrom: prefs.defaultsFrom || todayKey()
+    };
+    setPrefs(next);
+    save(SK_PREFS, next);
+  }
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: S.card
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: "#e2ddd6",
+      fontWeight: 600,
+      marginBottom: 4
+    }
+  }, "Единицы дозировки"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "#4b5563",
+      marginBottom: 10
+    }
+  }, "Список в выпадающих меню у добавок. Единица, уже использованная в добавке, остаётся у неё даже если убрать её из списка."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 6,
+      marginBottom: 10
+    }
+  }, units.map(u => /*#__PURE__*/React.createElement("span", {
+    key: u,
+    style: {
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 6,
+      padding: "6px 10px",
+      borderRadius: 8,
+      background: "#0d0d12",
+      border: "1px solid #1e1e28",
+      fontSize: 13,
+      color: "#e2ddd6"
+    }
+  }, u, /*#__PURE__*/React.createElement("button", {
+    onClick: () => removeUnit(u),
+    style: {
+      background: "none",
+      border: "none",
+      color: "#f87171",
+      cursor: "pointer",
+      fontSize: 12,
+      padding: 0
+    }
+  }, "✕")))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 6
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    value: newUnit,
+    onChange: e => setNewUnit(e.target.value),
+    placeholder: "Например: МЕ, КОЕ, капс.",
+    style: {
+      ...S.input,
+      flex: 1
+    }
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: addUnit,
+    style: {
+      ...arrowBtn,
+      fontSize: 14,
+      padding: "0 14px"
+    }
+  }, "+")), /*#__PURE__*/React.createElement("button", {
+    onClick: () => persistUnits(DEFAULT_UNITS),
+    style: {
+      marginTop: 10,
+      background: "none",
+      border: "none",
+      color: "#6b7280",
+      fontSize: 11,
+      cursor: "pointer",
+      padding: 0
+    }
+  }, "Вернуть стандартный список")), /*#__PURE__*/React.createElement("div", {
+    style: S.card
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: "#e2ddd6",
+      fontWeight: 600,
+      marginBottom: 4
+    }
+  }, "Режим «как обычно»"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "#4b5563",
+      marginBottom: 10
+    }
+  }, "Добавки считаются принятыми, пока вы не отметите пропуск. Действует с ", prefs.defaultsFrom ? parseKey(prefs.defaultsFrom).toLocaleDateString("ru-RU", {
+    day: "numeric",
+    month: "long"
+  }) : "момента включения", ", прошлые записи не меняются."), /*#__PURE__*/React.createElement("button", {
+    onClick: () => setAssume(!prefs.assumeTaken),
+    style: {
+      padding: "9px 18px",
+      borderRadius: 8,
+      cursor: "pointer",
+      fontSize: 13,
+      background: prefs.assumeTaken ? "#052e16" : "#0d0d12",
+      border: `1px solid ${prefs.assumeTaken ? "#166534" : "#1e1e28"}`,
+      color: prefs.assumeTaken ? "#4ade80" : "#6b7280"
+    }
+  }, prefs.assumeTaken ? "✓ Включён" : "Выключен")));
+}
 function ExportImportSettings({
   allData,
   setAllData
