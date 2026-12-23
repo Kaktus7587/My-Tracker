@@ -236,7 +236,7 @@ function isHabitDone(habit, day, dayKey) {
   const v = day?.habits?.[habit.id];
   if (v === true) return true;
   if (v === false) return false;
-  return isAssumedTaken(habit, dayKey);
+  return !!(habit.isSupplement && day?.closedAsUsual);
 }
 function getMaxScore(dayKey, supplements, habits) {
   const eh = getEffectiveHabits(supplements, habits);
@@ -656,12 +656,17 @@ function TodayTab({
     setData(u);
     save(SK_DAYS, u);
   }
+  const pendingSupps = effHabits.filter(h => h.isSupplement && !isHabitLocked(h, key) && !isHabitDone(h, day, key));
   function closeAsUsual() {
+    const hb = {
+      ...(day.habits || {})
+    };
+    pendingSupps.forEach(h => {
+      hb[h.id] = true;
+    });
     set({
       closedAsUsual: true,
-      habits: {
-        ...(day.habits || {})
-      }
+      habits: hb
     });
   }
   const [showMore, setShowMore] = React.useState(false);
@@ -752,7 +757,7 @@ function TodayTab({
     style: {
       color: "#eab308"
     }
-  }, " •")))), prefs.assumeTaken && !day.closedAsUsual && /*#__PURE__*/React.createElement("div", {
+  }, " •")))), pendingSupps.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       ...S.card,
       border: "1px solid #166534",
@@ -770,7 +775,7 @@ function TodayTab({
       color: "#6b7280",
       marginBottom: 10
     }
-  }, "Отметит добавки как принятые только за этот день. Поля сна и настроения останутся пустыми: их можно заполнить вручную или через опрос."), /*#__PURE__*/React.createElement("button", {
+  }, "Отметит все добавки как принятые только за этот день. Поля сна и настроения останутся пустыми. Любую галочку можно снять."), /*#__PURE__*/React.createElement("button", {
     onClick: closeAsUsual,
     style: {
       ...S.saveBtn,
@@ -786,13 +791,7 @@ function TodayTab({
     style: S.card
   }, /*#__PURE__*/React.createElement("span", {
     style: S.lbl
-  }, "Привычки"), prefs.assumeTaken && /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 10,
-      color: "#4b5563",
-      marginBottom: 8
-    }
-  }, "Добавки считаются принятыми по плану. Нажмите на добавку, только если пропустили."), getEffectiveHabits(supplements, habits).filter(h => {
+  }, "Привычки"), getEffectiveHabits(supplements, habits).filter(h => {
     if (!h.isSupplement) return true;
     const locked = isHabitLocked(h, key);
     if (!locked) return true;
@@ -800,7 +799,7 @@ function TodayTab({
     return h.supplement?.versions?.some(v => v.from > key);
   }).map(h => {
     const done = isHabitDone(h, day, key);
-    const skipped = h.isSupplement && day.habits?.[h.id] === false && prefs.assumeTaken;
+    const skipped = h.isSupplement && day.habits?.[h.id] === false;
     const locked = isHabitLocked(h, key);
     const subtitle = h.isSupplement && !locked ? supplementSubtitle(h.supplement, key) : "";
     const nextVersion = h.isSupplement && locked ? h.supplement?.versions?.find(v => v.from > key && (v.until == null || key <= v.until)) : null;
@@ -4207,36 +4206,7 @@ function MiscSettings() {
       cursor: "pointer",
       padding: 0
     }
-  }, "Вернуть стандартный список")), /*#__PURE__*/React.createElement("div", {
-    style: S.card
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 13,
-      color: "#e2ddd6",
-      fontWeight: 600,
-      marginBottom: 4
-    }
-  }, "Режим «как обычно»"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: "#4b5563",
-      marginBottom: 10
-    }
-  }, "Добавки считаются принятыми, пока вы не отметите пропуск. Действует с ", prefs.defaultsFrom ? parseKey(prefs.defaultsFrom).toLocaleDateString("ru-RU", {
-    day: "numeric",
-    month: "long"
-  }) : "момента включения", ", прошлые записи не меняются."), /*#__PURE__*/React.createElement("button", {
-    onClick: () => setAssume(!prefs.assumeTaken),
-    style: {
-      padding: "9px 18px",
-      borderRadius: 8,
-      cursor: "pointer",
-      fontSize: 13,
-      background: prefs.assumeTaken ? "#052e16" : "#0d0d12",
-      border: `1px solid ${prefs.assumeTaken ? "#166534" : "#1e1e28"}`,
-      color: prefs.assumeTaken ? "#4ade80" : "#6b7280"
-    }
-  }, prefs.assumeTaken ? "✓ Включён" : "Выключен")));
+  }, "Вернуть стандартный список")));
 }
 function ExportImportSettings({
   allData,
@@ -4506,7 +4476,7 @@ initOnce();
 })();
 
 // ═══ TESTER: версия, напоминание (.ics), отчёт, опрос, первичная настройка ═══
-const APP_VERSION = "1.1 (safe-area)";
+const APP_VERSION = "1.2";
 const SK_ONBOARDED = "tt_onboarded";
 const FIELD_PRESETS = [{
   id: "mood",
@@ -4741,7 +4711,6 @@ function buildReport(allData, dayFields, supplements, habits) {
   }
   L.push("");
   L.push("Добавок в реестре: " + (supplements || []).length + " · привычек: " + (habits || []).filter(h => !h.archivedAt).length + " · полей дня: " + (dayFields || []).filter(f => !f.archivedAt).length);
-  L.push("Режим «как обычно»: " + (getPrefs().assumeTaken ? "включён" : "выключен"));
   return L.join("\n");
 }
 function HelpSettings({
@@ -4873,7 +4842,20 @@ function SurveyMode({
   const [i, setI] = React.useState(0);
   const step = steps[i];
   const total = steps.length - 1;
+  function commitSupps() {
+    if (!supps.length) return;
+    const hb = {
+      ...(day.habits || {})
+    };
+    supps.forEach(h => {
+      if (hb[h.id] === undefined) hb[h.id] = true;
+    });
+    set({
+      habits: hb
+    });
+  }
   function next() {
+    if (step.kind === "supps") commitSupps();
     setI(x => Math.min(steps.length - 1, x + 1));
   }
   function back() {
@@ -4983,7 +4965,7 @@ function SurveyMode({
       marginBottom: 10
     }
   }, "Всё принято по плану? Нажмите только на ту, которую пропустили."), supps.map(h => {
-    const done = isHabitDone(h, day, dayKey);
+    const done = day.habits?.[h.id] !== false;
     return /*#__PURE__*/React.createElement("button", {
       key: h.id,
       onClick: () => set({
