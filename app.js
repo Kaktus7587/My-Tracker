@@ -4506,7 +4506,7 @@ initOnce();
 })();
 
 // ═══ TESTER: версия, напоминание (.ics), отчёт, опрос, первичная настройка ═══
-const APP_VERSION = "1.0";
+const APP_VERSION = "1.1 (safe-area)";
 const SK_ONBOARDED = "tt_onboarded";
 const FIELD_PRESETS = [{
   id: "mood",
