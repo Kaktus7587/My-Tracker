@@ -4243,7 +4243,7 @@ initOnce();
 })();
 
 // ═══ TESTER: версия, напоминание (.ics), отчёт, опрос, первичная настройка ═══
-const APP_VERSION = "1.6";
+const APP_VERSION = "1.7";
 const SK_ONBOARDED = "tt_onboarded";
 const FIELD_PRESETS = [{
   id: "mood",
@@ -4317,9 +4317,8 @@ function downloadIcs(hour, minute, title) {
     window.open("https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + f(st) + "/" + f(en) + "&recur=" + encodeURIComponent("RRULE:FREQ=DAILY") + "&details=" + encodeURIComponent("Откройте трекер: это займёт около 20 секунд"), "_blank");
     return;
   }
-  // iOS не открывает data:-ссылки, поэтому события лежат готовыми файлами на сайте (шаг 30 минут)
-  const tot = Math.min(1410, Math.max(360, Math.round((hour * 60 + minute) / 30) * 30));
-  const stamp2 = pad2(Math.floor(tot / 60)) + pad2(tot % 60);
+  // iOS не открывает data:-ссылки, поэтому события лежат готовыми файлами на сайте (по файлу на каждую минуту суток)
+  const stamp2 = pad2(hour) + pad2(minute);
   const url = new URL("reminders/reminder-" + stamp2 + ".ics", window.location.href).href;
   if (isIos) {
     window.location.href = url;
@@ -4348,33 +4347,21 @@ function ReminderBlock({
       fontSize: 12,
       color: "#6b7280"
     }
-  }, "Время:"), /*#__PURE__*/React.createElement("select", {
-    value: (() => {
-      const t = Math.min(1410, Math.max(360, Math.round((hour * 60 + minute) / 30) * 30));
-      return pad2(Math.floor(t / 60)) + ":" + pad2(t % 60);
-    })(),
+  }, "Время:"), /*#__PURE__*/React.createElement("input", {
+    type: "time",
+    value: pad2(hour) + ":" + pad2(minute),
     onChange: e => {
-      const [h, m] = e.target.value.split(":").map(Number);
+      const [h, m] = (e.target.value || "21:00").split(":").map(Number);
       setHour(h);
       setMinute(m);
     },
     style: {
       ...S.input,
-      width: 120,
+      width: 140,
       fontSize: 18,
       textAlign: "center"
     }
-  }, Array.from({
-    length: 36
-  }, (_, i) => {
-    const h = 6 + Math.floor(i / 2),
-      m = i % 2 * 30;
-    const v = pad2(h) + ":" + pad2(m);
-    return /*#__PURE__*/React.createElement("option", {
-      key: v,
-      value: v
-    }, v);
-  }))), /*#__PURE__*/React.createElement("button", {
+  })), /*#__PURE__*/React.createElement("button", {
     onClick: onDownload,
     style: S.saveBtn
   }, "🔔 Добавить ежедневное напоминание в календарь"), /*#__PURE__*/React.createElement("div", {
