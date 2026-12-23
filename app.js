@@ -1,6 +1,7 @@
 const SK_DAYS = "tt_days";
 const SK_MEASURES = "tt_measures";
 const SK_ANALYSES = "tt_analyses";
+const SK_ANALYSIS_FIELDS = "tt_analysis_fields";
 const SK_WEIGHTS = "tt_weights";
 const SK_SCHEDULE = "tt_schedule";
 const SK_NUTRITION = "tt_nutrition";
@@ -1829,6 +1830,13 @@ function DataTab({
   const todayStr = todayKey();
   const [tab, setTab] = React.useState(0);
   const [measures, setMeasures] = React.useState(() => load(SK_MEASURES, []));
+  const [aFields, setAFields] = React.useState(() => load(SK_ANALYSIS_FIELDS, []));
+  const [showNF, setShowNF] = React.useState(false);
+  const [nf, setNf] = React.useState({
+    label: "",
+    unit: "",
+    target: ""
+  });
   const [analyses, setAnalyses] = React.useState(() => load(SK_ANALYSES, []));
   const [weights, setWeights] = React.useState(() => load(SK_WEIGHTS, []));
   const emptyM = {
@@ -1837,7 +1845,7 @@ function DataTab({
   };
   const emptyA = {
     date: todayStr,
-    ...Object.fromEntries(ANALYSIS_FIELDS.map(f => [f.key, ""]))
+    ...Object.fromEntries(aFields.map(f => [f.key, ""]))
   };
   const [mForm, setMForm] = React.useState(emptyM);
   const [aForm, setAForm] = React.useState(emptyA);
@@ -1859,6 +1867,33 @@ function DataTab({
     }];
     setAnalyses(n);
     save(SK_ANALYSES, n);
+    setAForm(emptyA);
+  }
+  function addAField() {
+    const label = nf.label.trim();
+    if (!label) return;
+    const key = "a_" + Date.now();
+    const n = [...aFields, {
+      key,
+      label,
+      unit: nf.unit.trim(),
+      target: nf.target.trim(),
+      baseline: null,
+      higher: null
+    }];
+    setAFields(n);
+    save(SK_ANALYSIS_FIELDS, n);
+    setNf({
+      label: "",
+      unit: "",
+      target: ""
+    });
+    setShowNF(false);
+  }
+  function removeAField(key) {
+    const n = aFields.filter(f => f.key !== key);
+    setAFields(n);
+    save(SK_ANALYSIS_FIELDS, n);
   }
   function saveWeight() {
     if (!wForm.value) return;
@@ -1885,7 +1920,7 @@ function DataTab({
       padding: 3,
       marginBottom: 14
     }
-  }, ["Вес", "Замеры"].map((t, i) => /*#__PURE__*/React.createElement("button", {
+  }, ["Вес", "Замеры", "Анализы"].map((t, i) => /*#__PURE__*/React.createElement("button", {
     key: t,
     onClick: () => setTab(i),
     style: {
@@ -2057,7 +2092,7 @@ function DataTab({
     style: S.card
   }, /*#__PURE__*/React.createElement("span", {
     style: S.lbl
-  }, "Последние анализы"), ANALYSIS_FIELDS.map(f => {
+  }, "Последние анализы"), aFields.map(f => {
     const current = lastA?.[f.key] ? parseFloat(lastA[f.key]) : null;
     const isGood = current != null && f.higher != null && f.baseline != null ? f.higher ? current > f.baseline : current < f.baseline : null;
     return /*#__PURE__*/React.createElement("div", {
@@ -2074,12 +2109,12 @@ function DataTab({
         fontSize: 13,
         color: "#9ca3af"
       }
-    }, f.label), /*#__PURE__*/React.createElement("div", {
+    }, f.label), f.target ? /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 10,
         color: "#374151"
       }
-    }, "цель: ", f.target)), /*#__PURE__*/React.createElement("div", {
+    }, "цель: ", f.target) : null), /*#__PURE__*/React.createElement("div", {
       style: {
         textAlign: "right"
       }
@@ -2096,6 +2131,127 @@ function DataTab({
       }
     }, f.unit)));
   })), /*#__PURE__*/React.createElement("div", {
+    style: S.card
+  }, /*#__PURE__*/React.createElement("span", {
+    style: S.lbl
+  }, "Показатели"), aFields.length === 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: "#6b7280",
+      marginBottom: 10
+    }
+  }, "Добавьте показатели, которые хотите отслеживать: например, витамин D, ферритин, глюкоза."), aFields.map(f => /*#__PURE__*/React.createElement("div", {
+    key: f.key,
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 6,
+      padding: "8px 10px",
+      borderRadius: 8,
+      background: "#0d0d12",
+      border: "1px solid #1e1e28"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: 1,
+      fontSize: 13,
+      color: "#e2ddd6"
+    }
+  }, f.label, f.unit ? " · " + f.unit : "", f.target ? " · цель " + f.target : ""), /*#__PURE__*/React.createElement("button", {
+    onClick: () => removeAField(f.key),
+    style: {
+      ...arrowBtn,
+      color: "#f87171",
+      border: "1px solid #991b1b",
+      background: "#1a0000",
+      fontSize: 11
+    }
+  }, "✕"))), !showNF ? /*#__PURE__*/React.createElement("button", {
+    onClick: () => setShowNF(true),
+    style: {
+      width: "100%",
+      padding: "12px 0",
+      borderRadius: 10,
+      background: "#0d0d12",
+      border: "1px dashed #166534",
+      color: "#4ade80",
+      fontSize: 14,
+      cursor: "pointer"
+    }
+  }, "＋ Добавить показатель") : /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: 12,
+      borderRadius: 10,
+      background: "#0d0d12",
+      border: "1px solid #166534"
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    value: nf.label,
+    onChange: e => setNf(x => ({
+      ...x,
+      label: e.target.value
+    })),
+    placeholder: "Название, например Витамин D",
+    style: {
+      ...S.input,
+      marginBottom: 8
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr",
+      gap: 8,
+      marginBottom: 10
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    value: nf.unit,
+    onChange: e => setNf(x => ({
+      ...x,
+      unit: e.target.value
+    })),
+    placeholder: "Единица",
+    style: S.input
+  }), /*#__PURE__*/React.createElement("input", {
+    value: nf.target,
+    onChange: e => setNf(x => ({
+      ...x,
+      target: e.target.value
+    })),
+    placeholder: "Цель (необяз.)",
+    style: S.input
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => setShowNF(false),
+    style: {
+      flex: 1,
+      padding: "11px 0",
+      borderRadius: 8,
+      background: "#0d0d12",
+      border: "1px solid #1e1e28",
+      color: "#9ca3af",
+      fontSize: 14,
+      cursor: "pointer"
+    }
+  }, "Отмена"), /*#__PURE__*/React.createElement("button", {
+    onClick: addAField,
+    disabled: !nf.label.trim(),
+    style: {
+      flex: 1,
+      padding: "11px 0",
+      borderRadius: 8,
+      background: "#052e16",
+      border: "1px solid #166534",
+      color: "#4ade80",
+      fontSize: 14,
+      cursor: "pointer",
+      opacity: nf.label.trim() ? 1 : 0.4
+    }
+  }, "Добавить")))), /*#__PURE__*/React.createElement("div", {
     style: S.card
   }, /*#__PURE__*/React.createElement("span", {
     style: S.lbl
@@ -2125,7 +2281,7 @@ function DataTab({
       gap: 8,
       marginBottom: 12
     }
-  }, ANALYSIS_FIELDS.map(f => /*#__PURE__*/React.createElement("div", {
+  }, aFields.map(f => /*#__PURE__*/React.createElement("div", {
     key: f.key
   }, /*#__PURE__*/React.createElement("label", {
     style: {
@@ -2137,7 +2293,7 @@ function DataTab({
   }, f.label, " (", f.unit, ")"), /*#__PURE__*/React.createElement("input", {
     type: "number",
     step: "0.01",
-    value: aForm[f.key],
+    value: aForm[f.key] ?? "",
     onChange: e => setAForm(fm => ({
       ...fm,
       [f.key]: e.target.value
@@ -2168,7 +2324,7 @@ function DataTab({
       flexWrap: "wrap",
       gap: 5
     }
-  }, ANALYSIS_FIELDS.filter(f => a[f.key]).map(f => /*#__PURE__*/React.createElement("span", {
+  }, aFields.filter(f => a[f.key]).map(f => /*#__PURE__*/React.createElement("span", {
     key: f.key,
     style: {
       background: "#1e1e28",
@@ -4224,6 +4380,7 @@ function ExportImportSettings({
       schedule: load(SK_SCHEDULE, []),
       scheduleHistory: load(SK_SCHEDULE_HISTORY, []),
       analyses: load(SK_ANALYSES, []),
+      analysisFields: load(SK_ANALYSIS_FIELDS, []),
       measures: load(SK_MEASURES, []),
       weights: load(SK_WEIGHTS, []),
       nutrition: load(SK_NUTRITION, {}),
@@ -4258,6 +4415,7 @@ function ExportImportSettings({
         if (bundle.schedule) save(SK_SCHEDULE, bundle.schedule);
         if (bundle.scheduleHistory) save(SK_SCHEDULE_HISTORY, bundle.scheduleHistory);
         if (bundle.analyses) save(SK_ANALYSES, bundle.analyses);
+        if (bundle.analysisFields) save(SK_ANALYSIS_FIELDS, bundle.analysisFields);
         if (bundle.measures) save(SK_MEASURES, bundle.measures);
         if (bundle.weights) save(SK_WEIGHTS, bundle.weights);
         if (bundle.nutrition) save(SK_NUTRITION, bundle.nutrition);
@@ -4476,7 +4634,7 @@ initOnce();
 })();
 
 // ═══ TESTER: версия, напоминание (.ics), отчёт, опрос, первичная настройка ═══
-const APP_VERSION = "1.2";
+const APP_VERSION = "1.3";
 const SK_ONBOARDED = "tt_onboarded";
 const FIELD_PRESETS = [{
   id: "mood",
