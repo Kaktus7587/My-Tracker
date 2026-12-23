@@ -361,7 +361,8 @@ const S = {
     background: "#0d0d12",
     borderTop: "1px solid #1e1e28",
     display: "flex",
-    zIndex: 100
+    zIndex: 100,
+    paddingBottom: "env(safe-area-inset-bottom)"
   },
   navBtn: a => ({
     flex: 1,
