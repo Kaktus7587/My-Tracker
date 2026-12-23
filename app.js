@@ -1830,13 +1830,6 @@ function DataTab({
   const todayStr = todayKey();
   const [tab, setTab] = React.useState(0);
   const [measures, setMeasures] = React.useState(() => load(SK_MEASURES, []));
-  const [aFields, setAFields] = React.useState(() => load(SK_ANALYSIS_FIELDS, []));
-  const [showNF, setShowNF] = React.useState(false);
-  const [nf, setNf] = React.useState({
-    label: "",
-    unit: "",
-    target: ""
-  });
   const [analyses, setAnalyses] = React.useState(() => load(SK_ANALYSES, []));
   const [weights, setWeights] = React.useState(() => load(SK_WEIGHTS, []));
   const emptyM = {
@@ -1845,7 +1838,7 @@ function DataTab({
   };
   const emptyA = {
     date: todayStr,
-    ...Object.fromEntries(aFields.map(f => [f.key, ""]))
+    ...Object.fromEntries(ANALYSIS_FIELDS.map(f => [f.key, ""]))
   };
   const [mForm, setMForm] = React.useState(emptyM);
   const [aForm, setAForm] = React.useState(emptyA);
@@ -1867,33 +1860,6 @@ function DataTab({
     }];
     setAnalyses(n);
     save(SK_ANALYSES, n);
-    setAForm(emptyA);
-  }
-  function addAField() {
-    const label = nf.label.trim();
-    if (!label) return;
-    const key = "a_" + Date.now();
-    const n = [...aFields, {
-      key,
-      label,
-      unit: nf.unit.trim(),
-      target: nf.target.trim(),
-      baseline: null,
-      higher: null
-    }];
-    setAFields(n);
-    save(SK_ANALYSIS_FIELDS, n);
-    setNf({
-      label: "",
-      unit: "",
-      target: ""
-    });
-    setShowNF(false);
-  }
-  function removeAField(key) {
-    const n = aFields.filter(f => f.key !== key);
-    setAFields(n);
-    save(SK_ANALYSIS_FIELDS, n);
   }
   function saveWeight() {
     if (!wForm.value) return;
@@ -2088,256 +2054,7 @@ function DataTab({
     style: {
       color: "#e2ddd6"
     }
-  }, m[f.key])))))))), tab === 2 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
-    style: S.card
-  }, /*#__PURE__*/React.createElement("span", {
-    style: S.lbl
-  }, "Последние анализы"), aFields.map(f => {
-    const current = lastA?.[f.key] ? parseFloat(lastA[f.key]) : null;
-    const isGood = current != null && f.higher != null && f.baseline != null ? f.higher ? current > f.baseline : current < f.baseline : null;
-    return /*#__PURE__*/React.createElement("div", {
-      key: f.key,
-      style: {
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: "8px 0",
-        borderBottom: "1px solid #1e1e28"
-      }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 13,
-        color: "#9ca3af"
-      }
-    }, f.label), f.target ? /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 10,
-        color: "#374151"
-      }
-    }, "цель: ", f.target) : null), /*#__PURE__*/React.createElement("div", {
-      style: {
-        textAlign: "right"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 15,
-        fontWeight: 600,
-        color: isGood === true ? "#4ade80" : isGood === false ? "#f87171" : "#e2ddd6"
-      }
-    }, current ?? "—"), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 10,
-        color: "#374151"
-      }
-    }, f.unit)));
-  })), /*#__PURE__*/React.createElement("div", {
-    style: S.card
-  }, /*#__PURE__*/React.createElement("span", {
-    style: S.lbl
-  }, "Показатели"), aFields.length === 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 12,
-      color: "#6b7280",
-      marginBottom: 10
-    }
-  }, "Добавьте показатели, которые хотите отслеживать: например, витамин D, ферритин, глюкоза."), aFields.map(f => /*#__PURE__*/React.createElement("div", {
-    key: f.key,
-    style: {
-      display: "flex",
-      alignItems: "center",
-      gap: 8,
-      marginBottom: 6,
-      padding: "8px 10px",
-      borderRadius: 8,
-      background: "#0d0d12",
-      border: "1px solid #1e1e28"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      flex: 1,
-      fontSize: 13,
-      color: "#e2ddd6"
-    }
-  }, f.label, f.unit ? " · " + f.unit : "", f.target ? " · цель " + f.target : ""), /*#__PURE__*/React.createElement("button", {
-    onClick: () => removeAField(f.key),
-    style: {
-      ...arrowBtn,
-      color: "#f87171",
-      border: "1px solid #991b1b",
-      background: "#1a0000",
-      fontSize: 11
-    }
-  }, "✕"))), !showNF ? /*#__PURE__*/React.createElement("button", {
-    onClick: () => setShowNF(true),
-    style: {
-      width: "100%",
-      padding: "12px 0",
-      borderRadius: 10,
-      background: "#0d0d12",
-      border: "1px dashed #166534",
-      color: "#4ade80",
-      fontSize: 14,
-      cursor: "pointer"
-    }
-  }, "＋ Добавить показатель") : /*#__PURE__*/React.createElement("div", {
-    style: {
-      padding: 12,
-      borderRadius: 10,
-      background: "#0d0d12",
-      border: "1px solid #166534"
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    value: nf.label,
-    onChange: e => setNf(x => ({
-      ...x,
-      label: e.target.value
-    })),
-    placeholder: "Название, например Витамин D",
-    style: {
-      ...S.input,
-      marginBottom: 8
-    }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "grid",
-      gridTemplateColumns: "1fr 1fr",
-      gap: 8,
-      marginBottom: 10
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    value: nf.unit,
-    onChange: e => setNf(x => ({
-      ...x,
-      unit: e.target.value
-    })),
-    placeholder: "Единица",
-    style: S.input
-  }), /*#__PURE__*/React.createElement("input", {
-    value: nf.target,
-    onChange: e => setNf(x => ({
-      ...x,
-      target: e.target.value
-    })),
-    placeholder: "Цель (необяз.)",
-    style: S.input
-  })), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 8
-    }
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: () => setShowNF(false),
-    style: {
-      flex: 1,
-      padding: "11px 0",
-      borderRadius: 8,
-      background: "#0d0d12",
-      border: "1px solid #1e1e28",
-      color: "#9ca3af",
-      fontSize: 14,
-      cursor: "pointer"
-    }
-  }, "Отмена"), /*#__PURE__*/React.createElement("button", {
-    onClick: addAField,
-    disabled: !nf.label.trim(),
-    style: {
-      flex: 1,
-      padding: "11px 0",
-      borderRadius: 8,
-      background: "#052e16",
-      border: "1px solid #166534",
-      color: "#4ade80",
-      fontSize: 14,
-      cursor: "pointer",
-      opacity: nf.label.trim() ? 1 : 0.4
-    }
-  }, "Добавить")))), /*#__PURE__*/React.createElement("div", {
-    style: S.card
-  }, /*#__PURE__*/React.createElement("span", {
-    style: S.lbl
-  }, "Добавить анализы"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      marginBottom: 8
-    }
-  }, /*#__PURE__*/React.createElement("label", {
-    style: {
-      fontSize: 11,
-      color: "#4b5563",
-      display: "block",
-      marginBottom: 4
-    }
-  }, "Дата"), /*#__PURE__*/React.createElement("input", {
-    type: "date",
-    value: aForm.date,
-    onChange: e => setAForm(f => ({
-      ...f,
-      date: e.target.value
-    })),
-    style: S.input
-  })), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "grid",
-      gridTemplateColumns: "1fr 1fr",
-      gap: 8,
-      marginBottom: 12
-    }
-  }, aFields.map(f => /*#__PURE__*/React.createElement("div", {
-    key: f.key
-  }, /*#__PURE__*/React.createElement("label", {
-    style: {
-      fontSize: 10,
-      color: "#4b5563",
-      display: "block",
-      marginBottom: 3
-    }
-  }, f.label, " (", f.unit, ")"), /*#__PURE__*/React.createElement("input", {
-    type: "number",
-    step: "0.01",
-    value: aForm[f.key] ?? "",
-    onChange: e => setAForm(fm => ({
-      ...fm,
-      [f.key]: e.target.value
-    })),
-    style: S.input
-  })))), /*#__PURE__*/React.createElement("button", {
-    onClick: saveAnalysis,
-    style: S.saveBtn
-  }, "Сохранить анализы")), analyses.length > 0 && /*#__PURE__*/React.createElement("div", {
-    style: S.card
-  }, /*#__PURE__*/React.createElement("span", {
-    style: S.lbl
-  }, "История анализов"), analyses.slice().reverse().map((a, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      padding: "10px 0",
-      borderBottom: "1px solid #1e1e28"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: "#4ade80",
-      fontSize: 12,
-      marginBottom: 6
-    }
-  }, a.date), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      flexWrap: "wrap",
-      gap: 5
-    }
-  }, aFields.filter(f => a[f.key]).map(f => /*#__PURE__*/React.createElement("span", {
-    key: f.key,
-    style: {
-      background: "#1e1e28",
-      borderRadius: 6,
-      padding: "3px 8px",
-      fontSize: 11,
-      color: "#9ca3af"
-    }
-  }, f.label, ": ", /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: "#e2ddd6"
-    }
-  }, a[f.key])))))))));
+  }, m[f.key])))))))), tab === 2 && /*#__PURE__*/React.createElement(AnalysesTab, null));
 }
 function emptyVersionForm(prevVersion) {
   return {
@@ -4256,114 +3973,6 @@ function HabitsSettings({
     }
   }, "↩"))))));
 }
-function MiscSettings() {
-  const [units, setUnits] = React.useState(() => {
-    const u = load(SK_UNITS, null);
-    return Array.isArray(u) && u.length ? u : DEFAULT_UNITS;
-  });
-  const [prefs, setPrefs] = React.useState(() => getPrefs());
-  const [newUnit, setNewUnit] = React.useState("");
-  function persistUnits(next) {
-    setUnits(next);
-    save(SK_UNITS, next);
-  }
-  function addUnit() {
-    const u = newUnit.trim();
-    if (!u || units.includes(u)) return;
-    persistUnits([...units, u]);
-    setNewUnit("");
-  }
-  function removeUnit(u) {
-    if (units.length <= 1) return;
-    persistUnits(units.filter(x => x !== u));
-  }
-  function setAssume(v) {
-    const next = {
-      ...prefs,
-      assumeTaken: v,
-      defaultsFrom: prefs.defaultsFrom || todayKey()
-    };
-    setPrefs(next);
-    save(SK_PREFS, next);
-  }
-  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: S.card
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 13,
-      color: "#e2ddd6",
-      fontWeight: 600,
-      marginBottom: 4
-    }
-  }, "Единицы дозировки"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: "#4b5563",
-      marginBottom: 10
-    }
-  }, "Список в выпадающих меню у добавок. Единица, уже использованная в добавке, остаётся у неё даже если убрать её из списка."), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      flexWrap: "wrap",
-      gap: 6,
-      marginBottom: 10
-    }
-  }, units.map(u => /*#__PURE__*/React.createElement("span", {
-    key: u,
-    style: {
-      display: "inline-flex",
-      alignItems: "center",
-      gap: 6,
-      padding: "6px 10px",
-      borderRadius: 8,
-      background: "#0d0d12",
-      border: "1px solid #1e1e28",
-      fontSize: 13,
-      color: "#e2ddd6"
-    }
-  }, u, /*#__PURE__*/React.createElement("button", {
-    onClick: () => removeUnit(u),
-    style: {
-      background: "none",
-      border: "none",
-      color: "#f87171",
-      cursor: "pointer",
-      fontSize: 12,
-      padding: 0
-    }
-  }, "✕")))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 6
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    value: newUnit,
-    onChange: e => setNewUnit(e.target.value),
-    placeholder: "Например: МЕ, КОЕ, капс.",
-    style: {
-      ...S.input,
-      flex: 1
-    }
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: addUnit,
-    style: {
-      ...arrowBtn,
-      fontSize: 14,
-      padding: "0 14px"
-    }
-  }, "+")), /*#__PURE__*/React.createElement("button", {
-    onClick: () => persistUnits(DEFAULT_UNITS),
-    style: {
-      marginTop: 10,
-      background: "none",
-      border: "none",
-      color: "#6b7280",
-      fontSize: 11,
-      cursor: "pointer",
-      padding: 0
-    }
-  }, "Вернуть стандартный список")));
-}
 function ExportImportSettings({
   allData,
   setAllData
@@ -4634,7 +4243,7 @@ initOnce();
 })();
 
 // ═══ TESTER: версия, напоминание (.ics), отчёт, опрос, первичная настройка ═══
-const APP_VERSION = "1.4";
+const APP_VERSION = "1.5";
 const SK_ONBOARDED = "tt_onboarded";
 const FIELD_PRESETS = [{
   id: "mood",
@@ -5827,6 +5436,613 @@ function Onboarding({
     onClick: finish,
     style: btnNext
   }, "Открыть трекер"))));
+}
+
+// ═══ КАТАЛОГИ: единицы дозировки и показатели анализов ═══
+const UNIT_GROUPS = [{
+  title: "Масса",
+  units: ["мг", "г", "мкг", "кг"]
+}, {
+  title: "Объём",
+  units: ["мл", "л"]
+}, {
+  title: "Активность",
+  units: ["МЕ", "КОЕ", "млрд КОЕ", "ЕД"]
+}, {
+  title: "Форма",
+  units: ["капс.", "табл.", "капли", "порция", "мерная ложка", "пакетик", "пастилка", "ампула"]
+}, {
+  title: "Прочее",
+  units: ["%"]
+}];
+const LAB_UNITS = ["нмоль/л", "пмоль/л", "мкмоль/л", "ммоль/л", "ммоль/моль", "мМЕ/л", "мМЕ/мл", "мкМЕ/мл", "МЕ/л", "Ед/л", "мкЕд/мл", "нг/мл", "нг/дл", "пг/мл", "мкг/л", "мкг/дл", "мг/дл", "мг/л", "г/л", "г/дл", "%", "×10⁹/л", "×10¹²/л", "мм/ч", "фл", "пг"];
+const ANALYSIS_CATALOG = [{
+  group: "Витамины и минералы",
+  items: [["Витамин D (25-OH)", ["нг/мл", "нмоль/л"]], ["Витамин B12", ["пг/мл", "пмоль/л"]], ["Фолиевая кислота", ["нг/мл", "нмоль/л"]], ["Ферритин", ["нг/мл", "мкг/л", "пмоль/л"]], ["Железо", ["мкмоль/л", "мкг/дл"]], ["Магний", ["ммоль/л", "мг/дл"]], ["Цинк", ["мкмоль/л", "мкг/дл"]], ["Кальций общий", ["ммоль/л", "мг/дл"]], ["Калий", ["ммоль/л"]], ["Натрий", ["ммоль/л"]]]
+}, {
+  group: "Гормоны",
+  items: [["Тестостерон общий", ["нмоль/л", "нг/дл", "нг/мл"]], ["Тестостерон свободный", ["пмоль/л", "пг/мл", "нг/дл"]], ["Пролактин", ["мМЕ/л", "нг/мл"]], ["ГСПГ", ["нмоль/л"]], ["Эстрадиол", ["пмоль/л", "пг/мл"]], ["ЛГ", ["МЕ/л", "мМЕ/мл"]], ["ФСГ", ["МЕ/л", "мМЕ/мл"]], ["Кортизол", ["нмоль/л", "мкг/дл"]], ["ТТГ", ["мкМЕ/мл", "мМЕ/л"]], ["Т4 свободный", ["пмоль/л", "нг/дл"]], ["Т3 свободный", ["пмоль/л", "пг/мл"]], ["Инсулин", ["мкЕд/мл", "пмоль/л"]], ["ДГЭА-S", ["мкмоль/л", "мкг/дл"]], ["ИФР-1", ["нг/мл"]]]
+}, {
+  group: "Сахар и липиды",
+  items: [["Глюкоза", ["ммоль/л", "мг/дл"]], ["HbA1c", ["%", "ммоль/моль"]], ["Холестерин общий", ["ммоль/л", "мг/дл"]], ["ЛПНП", ["ммоль/л", "мг/дл"]], ["ЛПВП", ["ммоль/л", "мг/дл"]], ["Триглицериды", ["ммоль/л", "мг/дл"]]]
+}, {
+  group: "Печень и почки",
+  items: [["АЛТ", ["Ед/л"]], ["АСТ", ["Ед/л"]], ["ГГТ", ["Ед/л"]], ["Билирубин общий", ["мкмоль/л", "мг/дл"]], ["Креатинин", ["мкмоль/л", "мг/дл"]], ["Мочевина", ["ммоль/л", "мг/дл"]], ["Мочевая кислота", ["мкмоль/л", "мг/дл"]]]
+}, {
+  group: "Кровь и воспаление",
+  items: [["СРБ", ["мг/л", "мг/дл"]], ["Гомоцистеин", ["мкмоль/л"]], ["Гемоглобин", ["г/л", "г/дл"]], ["Эритроциты", ["×10¹²/л"]], ["Лейкоциты", ["×10⁹/л"]], ["Тромбоциты", ["×10⁹/л"]], ["СОЭ", ["мм/ч"]]]
+}];
+function MiscSettings() {
+  const catalogUnits = UNIT_GROUPS.flatMap(g => g.units);
+  const [units, setUnits] = React.useState(() => {
+    const u = load(SK_UNITS, null);
+    return Array.isArray(u) && u.length ? u : DEFAULT_UNITS;
+  });
+  const [newUnit, setNewUnit] = React.useState("");
+  function persist(next) {
+    setUnits(next);
+    save(SK_UNITS, next);
+  }
+  function toggle(u) {
+    if (units.includes(u)) {
+      if (units.length <= 1) return;
+      persist(units.filter(x => x !== u));
+    } else persist([...units, u]);
+  }
+  function addCustom() {
+    const u = newUnit.trim();
+    if (!u || units.includes(u)) return;
+    persist([...units, u]);
+    setNewUnit("");
+  }
+  const custom = units.filter(u => !catalogUnits.includes(u));
+  const chip = (u, on, onClick) => /*#__PURE__*/React.createElement("button", {
+    key: u,
+    onClick: onClick,
+    style: {
+      padding: "7px 11px",
+      borderRadius: 8,
+      fontSize: 13,
+      cursor: "pointer",
+      background: on ? "#052e16" : "#0d0d12",
+      border: `1px solid ${on ? "#166534" : "#1e1e28"}`,
+      color: on ? "#4ade80" : "#6b7280"
+    }
+  }, on ? "✓ " : "", u);
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: S.card
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: "#e2ddd6",
+      fontWeight: 600,
+      marginBottom: 4
+    }
+  }, "Единицы дозировки"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "#4b5563",
+      marginBottom: 12
+    }
+  }, "Отметьте единицы, которые хотите видеть в списках у добавок. Единица, уже используемая в добавке, остаётся у неё в любом случае."), UNIT_GROUPS.map(g => /*#__PURE__*/React.createElement("div", {
+    key: g.title,
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: S.lbl
+  }, g.title), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 6
+    }
+  }, g.units.map(u => chip(u, units.includes(u), () => toggle(u)))))), custom.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: S.lbl
+  }, "Свои"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 6
+    }
+  }, custom.map(u => chip(u, true, () => toggle(u))))), /*#__PURE__*/React.createElement("span", {
+    style: S.lbl
+  }, "Своя единица"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 6
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    value: newUnit,
+    onChange: e => setNewUnit(e.target.value),
+    placeholder: "Если нужной нет в списке",
+    style: {
+      ...S.input,
+      flex: 1
+    }
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: addCustom,
+    disabled: !newUnit.trim(),
+    style: {
+      ...arrowBtn,
+      fontSize: 13,
+      padding: "0 14px",
+      opacity: newUnit.trim() ? 1 : 0.4
+    }
+  }, "Добавить")), /*#__PURE__*/React.createElement("button", {
+    onClick: () => persist(DEFAULT_UNITS),
+    style: {
+      marginTop: 10,
+      background: "none",
+      border: "none",
+      color: "#6b7280",
+      fontSize: 11,
+      cursor: "pointer",
+      padding: 0
+    }
+  }, "Сбросить выбор")));
+}
+function AnalysesTab() {
+  const todayStr = todayKey();
+  const [fields, setFields] = React.useState(() => load(SK_ANALYSIS_FIELDS, []));
+  const [analyses, setAnalyses] = React.useState(() => load(SK_ANALYSES, []));
+  const [form, setForm] = React.useState({
+    date: todayStr
+  });
+  const [adding, setAdding] = React.useState(false);
+  const [q, setQ] = React.useState("");
+  const [custom, setCustom] = React.useState({
+    label: "",
+    unit: "",
+    target: ""
+  });
+  const [showCustom, setShowCustom] = React.useState(false);
+  const [msg, setMsg] = React.useState("");
+  function persistFields(n) {
+    setFields(n);
+    save(SK_ANALYSIS_FIELDS, n);
+  }
+  function persistAnalyses(n) {
+    setAnalyses(n);
+    save(SK_ANALYSES, n);
+  }
+  function addFromCatalog(label, units) {
+    if (fields.some(f => f.label === label)) return;
+    persistFields([...fields, {
+      key: "a_" + Date.now(),
+      label,
+      unit: units[0],
+      target: "",
+      baseline: null,
+      higher: null
+    }]);
+    setAdding(false);
+    setQ("");
+  }
+  function addCustom() {
+    const label = custom.label.trim();
+    if (!label) return;
+    persistFields([...fields, {
+      key: "a_" + Date.now(),
+      label,
+      unit: custom.unit.trim(),
+      target: custom.target.trim(),
+      baseline: null,
+      higher: null
+    }]);
+    setCustom({
+      label: "",
+      unit: "",
+      target: ""
+    });
+    setShowCustom(false);
+    setAdding(false);
+  }
+  function removeField(key) {
+    persistFields(fields.filter(f => f.key !== key));
+  }
+  function unitOptions(f) {
+    const cat = ANALYSIS_CATALOG.flatMap(g => g.items).find(it => it[0] === f.label);
+    const own = cat ? cat[1] : [];
+    const rest = LAB_UNITS.filter(u => !own.includes(u));
+    if (f.unit && !own.includes(f.unit) && !rest.includes(f.unit)) rest.unshift(f.unit);
+    return {
+      own,
+      rest
+    };
+  }
+  function changeUnit(f, newU) {
+    if (newU === f.unit) return;
+    // старые записи без своей единицы запоминают прежнюю
+    const upd = analyses.map(a => a[f.key] !== undefined && a[f.key] !== "" && !(a.units && a.units[f.key]) ? {
+      ...a,
+      units: {
+        ...(a.units || {}),
+        [f.key]: f.unit
+      }
+    } : a);
+    persistAnalyses(upd);
+    persistFields(fields.map(x => x.key === f.key ? {
+      ...x,
+      unit: newU
+    } : x));
+  }
+  function updateTarget(f, v) {
+    persistFields(fields.map(x => x.key === f.key ? {
+      ...x,
+      target: v
+    } : x));
+  }
+  function saveRecord() {
+    const rec = {
+      date: form.date,
+      units: {}
+    };
+    let n = 0;
+    fields.forEach(f => {
+      const v = form[f.key];
+      if (v !== undefined && v !== "") {
+        rec[f.key] = v;
+        rec.units[f.key] = f.unit;
+        n++;
+      }
+    });
+    if (!n) {
+      setMsg("Введите хотя бы одно значение");
+      return;
+    }
+    persistAnalyses([...analyses, rec]);
+    setForm({
+      date: todayStr
+    });
+    setMsg("✓ Сохранено");
+  }
+  function lastFor(f) {
+    for (let i = analyses.length - 1; i >= 0; i--) {
+      const a = analyses[i];
+      if (a[f.key] !== undefined && a[f.key] !== "") return a;
+    }
+    return null;
+  }
+  const ql = q.trim().toLowerCase();
+  const filtered = ANALYSIS_CATALOG.map(g => ({
+    group: g.group,
+    items: g.items.filter(it => !ql || it[0].toLowerCase().includes(ql))
+  })).filter(g => g.items.length);
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    style: S.card
+  }, /*#__PURE__*/React.createElement("span", {
+    style: S.lbl
+  }, "Мои показатели"), fields.length === 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: "#6b7280",
+      marginBottom: 10
+    }
+  }, "Выберите показатели, которые хотите отслеживать, из списка или добавьте свой."), fields.map(f => {
+    const {
+      own,
+      rest
+    } = unitOptions(f);
+    const last = lastFor(f);
+    return /*#__PURE__*/React.createElement("div", {
+      key: f.key,
+      style: {
+        marginBottom: 8,
+        padding: "10px 12px",
+        borderRadius: 8,
+        background: "#0d0d12",
+        border: "1px solid #1e1e28"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        marginBottom: 8
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        flex: 1,
+        fontSize: 14,
+        color: "#e2ddd6"
+      }
+    }, f.label), last && /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 12,
+        color: "#9ca3af"
+      }
+    }, last[f.key], " ", last.units && last.units[f.key] || f.unit), /*#__PURE__*/React.createElement("button", {
+      onClick: () => removeField(f.key),
+      style: {
+        ...arrowBtn,
+        color: "#f87171",
+        border: "1px solid #991b1b",
+        background: "#1a0000",
+        fontSize: 11
+      }
+    }, "✕")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gap: 8
+      }
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+      style: {
+        fontSize: 10,
+        color: "#4b5563",
+        display: "block",
+        marginBottom: 3
+      }
+    }, "Единица"), /*#__PURE__*/React.createElement("select", {
+      value: f.unit,
+      onChange: e => changeUnit(f, e.target.value),
+      style: {
+        ...S.input,
+        padding: "9px 6px"
+      }
+    }, own.length > 0 && /*#__PURE__*/React.createElement("optgroup", {
+      label: "Для этого показателя"
+    }, own.map(u => /*#__PURE__*/React.createElement("option", {
+      key: u,
+      value: u
+    }, u))), /*#__PURE__*/React.createElement("optgroup", {
+      label: own.length ? "Другие единицы" : "Единицы"
+    }, rest.map(u => /*#__PURE__*/React.createElement("option", {
+      key: u,
+      value: u
+    }, u))))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+      style: {
+        fontSize: 10,
+        color: "#4b5563",
+        display: "block",
+        marginBottom: 3
+      }
+    }, "Цель (необяз.)"), /*#__PURE__*/React.createElement("input", {
+      value: f.target || "",
+      onChange: e => updateTarget(f, e.target.value),
+      placeholder: "Например: 30–50",
+      style: S.input
+    }))));
+  }), !adding ? /*#__PURE__*/React.createElement("button", {
+    onClick: () => setAdding(true),
+    style: {
+      width: "100%",
+      padding: "13px 0",
+      borderRadius: 10,
+      background: "#0d0d12",
+      border: "1px dashed #166534",
+      color: "#4ade80",
+      fontSize: 14,
+      cursor: "pointer"
+    }
+  }, "＋ Добавить показатель") : /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: 12,
+      borderRadius: 10,
+      background: "#0d0d12",
+      border: "1px solid #166534"
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    value: q,
+    onChange: e => setQ(e.target.value),
+    placeholder: "Поиск: например, ферритин",
+    style: {
+      ...S.input,
+      marginBottom: 10
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      maxHeight: 260,
+      overflowY: "auto",
+      marginBottom: 10
+    }
+  }, filtered.map(g => /*#__PURE__*/React.createElement("div", {
+    key: g.group,
+    style: {
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: S.lbl
+  }, g.group), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 6
+    }
+  }, g.items.map(([label, units]) => {
+    const has = fields.some(f => f.label === label);
+    return /*#__PURE__*/React.createElement("button", {
+      key: label,
+      onClick: () => addFromCatalog(label, units),
+      disabled: has,
+      style: {
+        padding: "7px 10px",
+        borderRadius: 8,
+        fontSize: 12,
+        cursor: has ? "default" : "pointer",
+        background: "#13131a",
+        border: "1px solid #1e1e28",
+        color: has ? "#374151" : "#9ca3af"
+      }
+    }, has ? "✓ " : "+ ", label);
+  })))), filtered.length === 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: "#6b7280"
+    }
+  }, "Ничего не найдено. Добавьте свой показатель ниже.")), !showCustom ? /*#__PURE__*/React.createElement("button", {
+    onClick: () => setShowCustom(true),
+    style: {
+      width: "100%",
+      padding: "10px 0",
+      borderRadius: 8,
+      background: "none",
+      border: "1px solid #1e1e28",
+      color: "#9ca3af",
+      fontSize: 13,
+      cursor: "pointer",
+      marginBottom: 8
+    }
+  }, "Свой показатель") : /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    value: custom.label,
+    onChange: e => setCustom(x => ({
+      ...x,
+      label: e.target.value
+    })),
+    placeholder: "Название показателя",
+    style: {
+      ...S.input,
+      marginBottom: 8
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr",
+      gap: 8,
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    value: custom.unit,
+    onChange: e => setCustom(x => ({
+      ...x,
+      unit: e.target.value
+    })),
+    placeholder: "Единица",
+    style: S.input
+  }), /*#__PURE__*/React.createElement("input", {
+    value: custom.target,
+    onChange: e => setCustom(x => ({
+      ...x,
+      target: e.target.value
+    })),
+    placeholder: "Цель (необяз.)",
+    style: S.input
+  })), /*#__PURE__*/React.createElement("button", {
+    onClick: addCustom,
+    disabled: !custom.label.trim(),
+    style: {
+      ...S.saveBtn,
+      opacity: custom.label.trim() ? 1 : 0.4
+    }
+  }, "Добавить свой")), /*#__PURE__*/React.createElement("button", {
+    onClick: () => {
+      setAdding(false);
+      setQ("");
+      setShowCustom(false);
+    },
+    style: {
+      width: "100%",
+      padding: "10px 0",
+      borderRadius: 8,
+      background: "none",
+      border: "none",
+      color: "#6b7280",
+      fontSize: 13,
+      cursor: "pointer"
+    }
+  }, "Закрыть"))), fields.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: S.card
+  }, /*#__PURE__*/React.createElement("span", {
+    style: S.lbl
+  }, "Новые результаты"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      fontSize: 11,
+      color: "#4b5563",
+      display: "block",
+      marginBottom: 4
+    }
+  }, "Дата"), /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: form.date,
+    onChange: e => setForm(f => ({
+      ...f,
+      date: e.target.value
+    })),
+    style: S.input
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr",
+      gap: 8,
+      marginBottom: 12
+    }
+  }, fields.map(f => /*#__PURE__*/React.createElement("div", {
+    key: f.key
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      fontSize: 10,
+      color: "#4b5563",
+      display: "block",
+      marginBottom: 3
+    }
+  }, f.label, f.unit ? " (" + f.unit + ")" : ""), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    step: "0.01",
+    value: form[f.key] ?? "",
+    onChange: e => setForm(x => ({
+      ...x,
+      [f.key]: e.target.value
+    })),
+    style: S.input
+  })))), /*#__PURE__*/React.createElement("button", {
+    onClick: saveRecord,
+    style: S.saveBtn
+  }, "Сохранить анализы"), msg && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "#6b7280",
+      marginTop: 8,
+      textAlign: "center"
+    }
+  }, msg)), analyses.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: S.card
+  }, /*#__PURE__*/React.createElement("span", {
+    style: S.lbl
+  }, "История анализов"), analyses.slice().reverse().map((a, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    style: {
+      padding: "10px 0",
+      borderBottom: "1px solid #1e1e28"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#4ade80",
+      fontSize: 12,
+      marginBottom: 6
+    }
+  }, a.date), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 5
+    }
+  }, fields.filter(f => a[f.key] !== undefined && a[f.key] !== "").map(f => /*#__PURE__*/React.createElement("span", {
+    key: f.key,
+    style: {
+      background: "#1e1e28",
+      borderRadius: 6,
+      padding: "3px 8px",
+      fontSize: 11,
+      color: "#9ca3af"
+    }
+  }, f.label, ": ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#e2ddd6"
+    }
+  }, a[f.key], " ", a.units && a.units[f.key] || f.unit))))))));
 }
 function App() {
   const [tab, setTab] = React.useState(0);
