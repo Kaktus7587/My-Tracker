@@ -138,7 +138,7 @@ function getDoseUnits(current) {
 }
 const SUPPLEMENT_ICONS = ["🅱️", "🔵", "⚪", "💊", "🟢", "🟡", "🟣", "🟠"];
 function toKey(date) {
-  return date.toISOString().split("T")[0];
+  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
 }
 function todayKey() {
   return toKey(new Date());
@@ -4634,7 +4634,7 @@ initOnce();
 })();
 
 // ═══ TESTER: версия, напоминание (.ics), отчёт, опрос, первичная настройка ═══
-const APP_VERSION = "1.3";
+const APP_VERSION = "1.4";
 const SK_ONBOARDED = "tt_onboarded";
 const FIELD_PRESETS = [{
   id: "mood",
