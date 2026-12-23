@@ -4243,7 +4243,7 @@ initOnce();
 })();
 
 // ═══ TESTER: версия, напоминание (.ics), отчёт, опрос, первичная настройка ═══
-const APP_VERSION = "1.5";
+const APP_VERSION = "1.6";
 const SK_ONBOARDED = "tt_onboarded";
 const FIELD_PRESETS = [{
   id: "mood",
@@ -4317,10 +4317,14 @@ function downloadIcs(hour, minute, title) {
     window.open("https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + f(st) + "/" + f(en) + "&recur=" + encodeURIComponent("RRULE:FREQ=DAILY") + "&details=" + encodeURIComponent("Откройте трекер: это займёт около 20 секунд"), "_blank");
     return;
   }
+  // iOS не открывает data:-ссылки, поэтому события лежат готовыми файлами на сайте (шаг 30 минут)
+  const tot = Math.min(1410, Math.max(360, Math.round((hour * 60 + minute) / 30) * 30));
+  const stamp2 = pad2(Math.floor(tot / 60)) + pad2(tot % 60);
+  const url = new URL("reminders/reminder-" + stamp2 + ".ics", window.location.href).href;
   if (isIos) {
-    window.location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+    window.location.href = url;
   } else {
-    downloadFile("tracker-reminder.ics", ics, "text/calendar");
+    window.open(url, "_blank");
   }
 }
 function ReminderBlock({
@@ -4334,24 +4338,9 @@ function ReminderBlock({
 }) {
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      marginBottom: 10
-    }
-  }, /*#__PURE__*/React.createElement("label", {
-    style: {
-      fontSize: 10,
-      color: "#4b5563",
-      display: "block",
-      marginBottom: 3
-    }
-  }, "Текст напоминания"), /*#__PURE__*/React.createElement("input", {
-    value: title,
-    onChange: e => setTitle(e.target.value),
-    style: S.input
-  })), /*#__PURE__*/React.createElement("div", {
-    style: {
       display: "flex",
       alignItems: "center",
-      gap: 8,
+      gap: 10,
       marginBottom: 12
     }
   }, /*#__PURE__*/React.createElement("span", {
@@ -4359,36 +4348,33 @@ function ReminderBlock({
       fontSize: 12,
       color: "#6b7280"
     }
-  }, "Время:"), /*#__PURE__*/React.createElement("input", {
-    type: "number",
-    min: "0",
-    max: "23",
-    value: hour,
-    onChange: e => setHour(Math.min(23, Math.max(0, parseInt(e.target.value) || 0))),
+  }, "Время:"), /*#__PURE__*/React.createElement("select", {
+    value: (() => {
+      const t = Math.min(1410, Math.max(360, Math.round((hour * 60 + minute) / 30) * 30));
+      return pad2(Math.floor(t / 60)) + ":" + pad2(t % 60);
+    })(),
+    onChange: e => {
+      const [h, m] = e.target.value.split(":").map(Number);
+      setHour(h);
+      setMinute(m);
+    },
     style: {
       ...S.input,
-      width: 64,
-      textAlign: "center",
-      fontSize: 18
+      width: 120,
+      fontSize: 18,
+      textAlign: "center"
     }
-  }), /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: "#4b5563",
-      fontSize: 20
-    }
-  }, ":"), /*#__PURE__*/React.createElement("input", {
-    type: "number",
-    min: "0",
-    max: "59",
-    value: pad2(minute),
-    onChange: e => setMinute(Math.min(59, Math.max(0, parseInt(e.target.value) || 0))),
-    style: {
-      ...S.input,
-      width: 64,
-      textAlign: "center",
-      fontSize: 18
-    }
-  })), /*#__PURE__*/React.createElement("button", {
+  }, Array.from({
+    length: 36
+  }, (_, i) => {
+    const h = 6 + Math.floor(i / 2),
+      m = i % 2 * 30;
+    const v = pad2(h) + ":" + pad2(m);
+    return /*#__PURE__*/React.createElement("option", {
+      key: v,
+      value: v
+    }, v);
+  }))), /*#__PURE__*/React.createElement("button", {
     onClick: onDownload,
     style: S.saveBtn
   }, "🔔 Добавить ежедневное напоминание в календарь"), /*#__PURE__*/React.createElement("div", {
@@ -4398,7 +4384,7 @@ function ReminderBlock({
       marginTop: 8,
       lineHeight: 1.5
     }
-  }, "Откроется календарь с готовым событием: повтор каждый день. Нажмите «Сохранить» (на Android откроется Google Календарь, на iPhone «Добавить»). Если календарь не открылся, поставьте будильник с подписью «Заполнить трекер» в приложении «Часы». Напоминание живёт в календаре телефона и приходит, даже когда трекер закрыт."));
+  }, "Откроется событие календаря с повтором каждый день. Нажмите «Добавить» (iPhone) или «Сохранить» (Android, Google Календарь). Если календарь не открылся, поставьте будильник с подписью «Заполнить трекер» в приложении «Часы». Напоминание живёт в календаре телефона и приходит, даже когда трекер закрыт."));
 }
 function ReminderSettings() {
   const [hour, setHour] = React.useState(22);
